@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Khai báo doanh nghiệp theo mã tài liệu OCR",
+  "type": "object",
+  "minProperties": 1,
+  "additionalProperties": {
+    "type": "object",
+    "required": ["company", "year"],
+    "additionalProperties": false,
+    "properties": {
+      "company": {"type": "string", "pattern": "^[A-Za-z0-9.-]{1,15}$"},
+      "year": {"type": "integer", "minimum": 1900, "maximum": 2099},
+      "industry": {"type": "string", "minLength": 1},
+      "industry_source": {"type": "string", "minLength": 1}
+    },
+    "dependentRequired": {"industry": ["industry_source"]}
+  }
+}

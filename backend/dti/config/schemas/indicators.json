@@ -1,0 +1,117 @@
+{
+  "type": "object",
+  "required": [
+    "CX1",
+    "CX2",
+    "CX3",
+    "ST1",
+    "ST2",
+    "ST3",
+    "IN1",
+    "IN2",
+    "IN3",
+    "OP1",
+    "OP2",
+    "OP3",
+    "CU1",
+    "CU2",
+    "CU3",
+    "DA1",
+    "DA2",
+    "DA3"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "CX1": {
+      "$ref": "#/$defs/indicator"
+    },
+    "CX2": {
+      "$ref": "#/$defs/indicator"
+    },
+    "CX3": {
+      "$ref": "#/$defs/indicator"
+    },
+    "ST1": {
+      "$ref": "#/$defs/indicator"
+    },
+    "ST2": {
+      "$ref": "#/$defs/indicator"
+    },
+    "ST3": {
+      "$ref": "#/$defs/indicator"
+    },
+    "IN1": {
+      "$ref": "#/$defs/indicator"
+    },
+    "IN2": {
+      "$ref": "#/$defs/indicator"
+    },
+    "IN3": {
+      "$ref": "#/$defs/indicator"
+    },
+    "OP1": {
+      "$ref": "#/$defs/indicator"
+    },
+    "OP2": {
+      "$ref": "#/$defs/indicator"
+    },
+    "OP3": {
+      "$ref": "#/$defs/indicator"
+    },
+    "CU1": {
+      "$ref": "#/$defs/indicator"
+    },
+    "CU2": {
+      "$ref": "#/$defs/indicator"
+    },
+    "CU3": {
+      "$ref": "#/$defs/indicator"
+    },
+    "DA1": {
+      "$ref": "#/$defs/indicator"
+    },
+    "DA2": {
+      "$ref": "#/$defs/indicator"
+    },
+    "DA3": {
+      "$ref": "#/$defs/indicator"
+    }
+  },
+  "$defs": {
+    "indicator": {
+      "type": "object",
+      "required": [
+        "name",
+        "question",
+        "levels",
+        "terms",
+        "industry"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string"
+          }
+        },
+        "industry": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

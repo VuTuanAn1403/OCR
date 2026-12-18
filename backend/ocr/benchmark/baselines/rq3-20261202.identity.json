@@ -1,0 +1,6 @@
+{
+  "origin_archive": "scratch\\kaggle_gt_3_accounts_20261202_002\\ocr_extgt_source.zip",
+  "origin_member": "config/profiles.yaml",
+  "sha256": "6a925c3109284e2abe11e3b190982ed43d73fb76142ddae9adff180326b422ef",
+  "reason": "Freeze historical RQ3 baseline independently of production runtime flags; original archive/config/variants unchanged"
+}

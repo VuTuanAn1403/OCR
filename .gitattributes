@@ -1,25 +1,13 @@
-# Keep executable scripts and notebook sources portable to Linux/Colab.
-*.sh text eol=lf
-*.ipynb text eol=lf
-
-# These tracked configs are part of the model registry's byte-level hashes.
-# Preserve the locked CRLF bytes even when checking out on Linux/Kaggle.
-models/vietocr/*.yml text eol=crlf
-
-# The v1 keyword snapshot hashes the original CRLF bytes in existing receipts.
-# Check out those same bytes on Linux as well as Windows.
-config/keywords.txt text eol=crlf
-config/keywords-v1-original.txt text eol=crlf
-
-# Captured evidence retains its original bytes; console logs may pad lines.
-benchmark/evidence/** -text -whitespace
-
-# Preserve the original CDM blob bytes for runtime verification on every OS.
-benchmark/scientific_evaluation/_vendor/unimernet_cdm/** -text -whitespace
-
-# Procedure locks publish the sha256 of their LF bytes (GROUND_TRUTH_PROTOCOL section 7).
-docs/quality_assurance/locks/*.json text eol=lf
-
-# Preserve LF bytes for v62/v8 model configs pinned in runtime-models.json.
-models/v62/**/*.yml text eol=lf
-models/v8/**/*.yml text eol=lf
+# Keep the MP template hashes, scoring code and generated contracts portable.
+# OCR V8 carries its own per-file rules in backend/ocr/.gitattributes.
+/README.md text eol=lf
+/backend/ocr/models/v62/runtime-models.json text eol=lf
+/backend/ocr/benchmark/challengers/importlinter.toml text eol=lf
+/frontend/** text=auto eol=lf
+/backend/api/** text=auto eol=lf
+/backend/dti/** text=auto eol=lf
+/backend/dti/config/** -text
+/contracts/** text=auto eol=lf
+/backend/ocr/benchmark/baselines/rq3-20261202.yaml -text
+*.zip binary
+*.cmd text eol=crlf

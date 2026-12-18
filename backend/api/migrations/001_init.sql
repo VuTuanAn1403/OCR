@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS pdfs(path TEXT PRIMARY KEY, sha TEXT, size INTEGER, mtime INTEGER);
+CREATE INDEX IF NOT EXISTS by_hash ON pdfs(sha);
+CREATE TABLE IF NOT EXISTS pdf_roots(path TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS closed_runs(id TEXT PRIMARY KEY REFERENCES runs(id));
+CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, created TEXT, weights TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0, errors TEXT DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, run TEXT REFERENCES runs(id), source_id TEXT, company TEXT, year INTEGER, industry TEXT, sha TEXT, receipt TEXT, payload TEXT NOT NULL, weights TEXT NOT NULL, created TEXT, UNIQUE(run,source_id));
+CREATE TABLE IF NOT EXISTS reviews(revision INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT UNIQUE, report TEXT REFERENCES reports(id), code TEXT, score INTEGER CHECK(score BETWEEN 0 AND 3), reviewer TEXT NOT NULL, reason TEXT, evidence TEXT, transcription TEXT, reviewed_at TEXT, mode TEXT, row_version INTEGER, origin TEXT, UNIQUE(report,code,row_version));
+CREATE TABLE IF NOT EXISTS weights(version TEXT PRIMARY KEY, body TEXT, checksum TEXT);
+CREATE TABLE IF NOT EXISTS exports(id TEXT PRIMARY KEY, run TEXT REFERENCES runs(id), revision INTEGER, created TEXT, UNIQUE(run,revision));
+CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, request TEXT, state TEXT, detail TEXT, created TEXT, updated TEXT, result TEXT);
+CREATE TABLE IF NOT EXISTS blind(id TEXT PRIMARY KEY, report TEXT REFERENCES reports(id), rater TEXT, submission TEXT, created TEXT, UNIQUE(report,rater));
+CREATE TABLE IF NOT EXISTS exposure(sha TEXT, rater TEXT, PRIMARY KEY(sha,rater));
+CREATE TABLE IF NOT EXISTS adjudicated(report TEXT PRIMARY KEY REFERENCES reports(id), result TEXT);
+CREATE TABLE IF NOT EXISTS ballots(rater TEXT PRIMARY KEY, ballot TEXT, checksum TEXT);

@@ -1,0 +1,6 @@
+- 'hợp đồng (?:thu[êệe] )?tài chính số\s*[:#]?\s*[a-z-]{0,5}\d'
+- '^(?:mục lục|danh mục từ viết tắt)'
+- 'đổi mới phong cách'
+- '(?:nguyên giá|khấu hao|hao mòn|tài sản cố định vô hình|tscđ vô hình).{0,100}phần mềm'
+- 'phần mềm.{0,100}(?:nguyên giá|khấu hao|hao mòn)'
+- 'plea ai\b'

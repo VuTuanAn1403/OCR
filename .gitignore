@@ -1,153 +1,36 @@
-# ==============================================================================
-# Git Ignore Configuration - Vietnamese OCR Pipeline V3.1
-# ==============================================================================
-
-# Virtual Environments
-.venv/
-.venv-docling/
-.venv-v62-gpu/
-.venv-v62/
-.venv-v62-clean/
-.venv-cpu-benchmark/
-# V8 challenger environments, one per candidate (cai tien v2/05 section 1).
-/.venv-v8-*/
-.pytest_tmp/
-models/docling/
-venv/
-ENV/
-env/
-env.bak/
-venv.bak/
-
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-
-# Distribution / packaging
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-# Vendored CDM sources are pinned by hash in PROVENANCE.json, including lib/.
-!/benchmark/scientific_evaluation/_vendor/**/lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# Testing & Coverage
-.pytest_cache/
-.pytest-tmp*
-pytest_temp*/
-pytest-cache*/
-pytest_cache*/
-*.pytest_cache/
-pytest_results.*
-nosetests.xml
-coverage.xml
-.coverage
-.coverage.*
-.cache
-.cache/
-*.cover
-*.py,cover
-.hypothesis/
-htmlcov/
-.tox/
-.nox/
-
-# Type Checking & Linting
-.mypy_cache/
-.pyre/
-.pytype/
-.ruff_cache/
-
-# IDE & Editor Metadata
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-
-# Operating System Files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-Desktop.ini
-
-# Secrets & Environment Variables
-.env
-.env.*
-!.env.example
-secrets.*
-
-# Model binary caches (downloaded on demand or via scripts/setup_models.py)
-*.pth
-*.pt
-*.bin
-*.onnx
-*.weights
-*.safetensors
-*.download
-models/vietocr/*.pth
-
-# Temporary & Local Scratch
-scratch/
-/tmp/
-debug/
-logs/
+**/.venv*/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.env
+**/.env.local
+**/*.egg-info/
+backend/data/
+backend/.uv-cache/
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
 *.log
-_clone_test/
-backup-final-before-v31-rollback/
+*.tsbuildinfo
+.tmp/
+**/pytest-cache-files-*/
 
-# Runtime Inputs & Outputs
-# Keep local input documents out of the published source tree.
-inputs/*
-!inputs/README.md
-!inputs/.gitkeep
-
-output/*
-/output_finsbd/
-!output/.gitkeep
-/examples/*.pdf
-/*.pdf
-
-# Keep shared development and QA specifications; other local docs stay excluded.
-/docs/*
-!/docs/development/
-!/docs/quality_assurance/
-reports/
-research_notes/
-CLEANUP_RESPORT.md
-# Local Claude settings stay private; shared project skills are tracked.
-/.claude/*
-!/.claude/skills/
-Noi dung nghien cuu.pdf
-Doi_Chieu/
-Test case/
-
-
-# v8 challenger weights (downloaded by the user, verified against benchmark/challengers/vlm/pins/)
-models/v8/*
-!models/v8/vietocr-vgg-transformer/
-models/v8/vietocr-vgg-transformer/*
-!models/v8/vietocr-vgg-transformer/*.yml
-!models/v8/pp-doclayout-plus-l/
-models/v8/pp-doclayout-plus-l/*
-!models/v8/pp-doclayout-plus-l/*.yml
-
-# V8-012 holdout PDFs (custodian copy; never committed)
-/ocr_holdout/
+# Private inputs, local configuration and generated evaluation data
+**/.env.*
+!**/.env.example
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.pem
+*.key
+*.pfx
+*.pdf
+*.xlsx
+/backend/ocr/research/external_gt/runs/
+/backend/ocr/research/external_gt/results/
+/backend/ocr/research/external_gt/evidence/
+/backend/ocr/research/external_gt/WEAKNESS_REGISTER.*
+/backend/ocr/research/external_gt/BAO_CAO_KET_QUA_*.md
+/backend/ocr/ci-results/

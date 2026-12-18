@@ -1,0 +1,29 @@
+name: Check OCR DTI platform
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+      - name: Verify API and CPU scoring
+        working-directory: backend
+        run: |
+          uv sync --locked --all-packages
+          uv run --locked ruff check api dti bridge scripts tests
+          uv run --locked ruff format --check api dti bridge scripts tests
+          uv run --locked python -X utf8 -m pytest -q
+          uv run --locked python -X utf8 -m report_app.cli openapi
+      - name: Build web interface and verify generated contracts
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run contract
+          git diff --exit-code -- ../contracts/openapi/v1.json src/shared/api/schema.ts
+          npm run test:unit
+          npm run build

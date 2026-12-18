@@ -22,6 +22,10 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
   PYTHONIOENCODING: utf-8
 
+defaults:
+  run:
+    working-directory: backend/ocr
+
 jobs:
   light:
     name: Light ${{ matrix.layer }} (${{ matrix.os }})
@@ -38,6 +42,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: backend/ocr/pyproject.toml
       - name: Install direct runtime dependencies and pytest only
         env:
           LAYER: ${{ matrix.layer }}
@@ -73,7 +78,7 @@ jobs:
         if: always()
         with:
           name: light-${{ matrix.layer }}-${{ matrix.os }}
-          path: ci-results/
+          path: backend/ocr/ci-results/
           if-no-files-found: warn
 
   cpu:
@@ -90,6 +95,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: backend/ocr/pyproject.toml
       - run: python -m pip install -e ".[app]" "pytest>=8.0.0,<=9.1.1"
       - name: Fixtures, analysis provenance and publication recovery
         run: >-
@@ -103,7 +109,7 @@ jobs:
         if: always()
         with:
           name: cpu-${{ matrix.os }}
-          path: ci-results/
+          path: backend/ocr/ci-results/
           if-no-files-found: warn
 
   contracts:
@@ -120,6 +126,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: backend/ocr/pyproject.toml
       - run: python -m pip install -e ".[app,dev]" "pytest>=8.0.0,<=9.1.1"
       - name: JSON protocol, identity, cache, process cleanup and real Linux venv symlinks
         run: >-
@@ -133,7 +140,7 @@ jobs:
         if: always()
         with:
           name: contracts-${{ matrix.os }}
-          path: ci-results/
+          path: backend/ocr/ci-results/
           if-no-files-found: warn
 
   wheel:
@@ -150,6 +157,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: backend/ocr/pyproject.toml
       - name: Build source distribution and wheel
         run: |
           python -m pip install build
@@ -167,8 +175,8 @@ jobs:
         with:
           name: wheel-${{ matrix.os }}
           path: |
-            ci-results/
-            dist/*.whl
+            backend/ocr/ci-results/
+            backend/ocr/dist/*.whl
           if-no-files-found: warn
 
   legacy:
@@ -188,6 +196,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: backend/ocr/pyproject.toml
       - run: python -m pip install -e ".[legacy,test]" --extra-index-url https://download.pytorch.org/whl/cpu
       - name: Unit, scientific, legacy smoke and native integration; no model download
         run: >-
@@ -198,7 +207,7 @@ jobs:
         if: always()
         with:
           name: legacy-${{ matrix.os }}
-          path: ci-results/
+          path: backend/ocr/ci-results/
           if-no-files-found: warn
 
   model-integration:
@@ -216,6 +225,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: backend/ocr/pyproject.toml
       - name: Install CPU legacy and evaluation dependencies
         run: |
           python -m pip install -e ".[legacy,test]" --extra-index-url https://download.pytorch.org/whl/cpu
@@ -231,7 +241,7 @@ jobs:
         if: always()
         with:
           name: model-integration-${{ matrix.os }}
-          path: ci-results/
+          path: backend/ocr/ci-results/
           if-no-files-found: warn
 
   gpu:
@@ -252,7 +262,7 @@ jobs:
         with:
           path: source
       - name: Verify prepared paths and run a bounded GPU sample
-        working-directory: source
+        working-directory: source/backend/ocr
         shell: bash
         run: |
           set -euo pipefail
@@ -275,7 +285,7 @@ jobs:
         with:
           name: gpu-sample
           path: |
-            source/ci-results/
+            source/backend/ocr/ci-results/
             ${{ runner.temp }}/ocr-pdf-${{ github.run_id }}-${{ github.run_attempt }}/output/
             ${{ runner.temp }}/ocr-pdf-${{ github.run_id }}-${{ github.run_attempt }}/output-stage-resume/
           if-no-files-found: warn
@@ -287,6 +297,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Record optional checks without converting skips into passes
+        working-directory: .
         env:
           MODEL_RESULT: ${{ needs.model-integration.result }}
           GPU_RESULT: ${{ needs.gpu.result }}

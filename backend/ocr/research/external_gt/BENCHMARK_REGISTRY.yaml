@@ -1,0 +1,113 @@
+schema_version: ocr-extgt-registry-v1
+project: OCR PDF v8.0
+repo_head: e8c3c81772f02d2989292d50acee6e86be7e3700
+pipeline_version: "8.0.0"
+updated_on: "2026-12-02"
+
+benchmarks:
+  - id: EXT-01
+    name: OmniDocBench
+    priority: P0
+    target_version: v1.6
+    dataset_url: https://huggingface.co/datasets/opendatalab/OmniDocBench
+    dataset_revision: aa1ee96d106dbe53d0ae59474d75c6e6d9b53fec
+    evaluator_url: https://github.com/opendatalab/OmniDocBench
+    evaluator_commit: ea2d138c7d2e185feb71ef8014e97d7206820b34
+    split: stratified_100_seed_20261201
+    full_split_size: 1651
+    evaluated_sample_count: 100
+    sample_manifest_path: research/external_gt/manifests/ext01_omnidocbench_v16_strat100.json
+    sample_manifest_sha256: a80e8621e3d139456036276f77b7f6fc8e437efc4aa604c6496b66e170f59d27
+    license_code: Apache-2.0
+    license_dataset: "Dataset repository CLA / third-party source PDFs (no permissive blanket redistribution); images kept locally under scratch/ and excluded from Git"
+    license_review: VERIFIED_LOCAL_EVAL_ONLY
+    model_overlap_status: UNKNOWN
+    cdm_status: NOT_EVALUATED_NO_TEXLIVE_IMAGEMAGICK_GS_ON_WINDOWS
+    status: EVALUATED_ALL_3_SYSTEMS
+
+  - id: EXT-02
+    name: MDPBench
+    priority: P0
+    target_version: public_2026
+    dataset_url: https://huggingface.co/datasets/Delores-Lin/MDPBench
+    dataset_revision: 252df132fe1b418dbd5830515ef4b5a06fa7164f
+    evaluator_url: https://github.com/Yuliang-Liu/MultimodalOCR
+    evaluator_commit: 5770b5c93855027207b3d6511f11d108853a18c3
+    split: public_vi_full
+    full_split_size: 2720
+    evaluated_sample_count: 160
+    sample_manifest_path: research/external_gt/manifests/ext02_mdpbench_vi_full160.json
+    sample_manifest_sha256: 602fc3c6d059013b70dae6f274bdf677754942816c1dc5b53300e65bb4b082c3
+    license_code: MIT
+    license_dataset: Apache-2.0
+    license_review: VERIFIED_APACHE_2_0
+    model_overlap_status: MIXED_VIETOCR_HERON_VERIFIED_NON_OVERLAP_PADDLE_UNKNOWN
+    cdm_status: NOT_EVALUATED_NO_TEXLIVE_IMAGEMAGICK_GS_ON_WINDOWS
+    status: EVALUATED_ALL_4_SYSTEMS
+
+  - id: EXT-03
+    name: PubTables-1M
+    priority: P1
+    target_version: v1.0_structure_test
+    dataset_url: https://huggingface.co/datasets/bsmock/pubtables-1m
+    dataset_revision: 35b1c097807e0b07ec5313879b85956b7b3890db
+    evaluator_url: https://github.com/microsoft/table-transformer
+    evaluator_commit: null
+    split: test_stratified_200_seed_20261201
+    track: oracle_table_crop_not_end2end
+    full_split_size: 93834
+    evaluated_sample_count: 200
+    sample_manifest_path: research/external_gt/manifests/ext03_pubtables1m_tsr_test200.json
+    sample_manifest_sha256: ba990d2a32d05b25ba9ed22a9adcc9c5e26b604bb2788f9e5a0bfc93d7a51cf3
+    license_code: MIT
+    license_dataset: CDLA-Permissive-2.0
+    license_review: VERIFIED_CDLA_PERMISSIVE_2_0
+    model_overlap_status: UNKNOWN_PMC_CORPUS_OVERLAP_WITH_PUBTABNET
+    status: EVALUATED_K3_LOCAL_CPU
+
+  - id: EXT-04
+    name: DocLayNet
+    priority: P1
+    target_version: v1.2
+    dataset_url: https://huggingface.co/datasets/docling-project/DocLayNet-v1.2
+    dataset_revision: 0daf93102e2efce76c3e11a274a5e0d0969391d3
+    evaluator_url: https://github.com/DS4SD/DocLayNet
+    evaluator_commit: pycocotools==2.0.11
+    split: test_stratified_200_seed_20261201
+    full_split_size: 4999
+    evaluated_sample_count: 200
+    sample_manifest_path: research/external_gt/manifests/ext04_doclaynet_v12_test200.json
+    sample_manifest_sha256: 677bb540c8398efff51af1ba5f88e2e8714074bad9cb3ac167b56e2a0a128856
+    license_code: Apache-2.0
+    license_dataset: CDLA-Permissive-1.0
+    license_review: VERIFIED_CDLA_PERMISSIVE_1_0
+    model_overlap_status: KNOWN_OVERLAP_FOR_DOCLING_HERON_UNKNOWN_FOR_PP_DOCLAYOUT
+    status: EVALUATED_K3_LOCAL_CPU
+
+  - id: EXT-05
+    name: FinTabNet
+    priority: P2
+    target_version: v1.0
+    dataset_url: https://research.ibm.com/publications/global-table-extractor-gte-a-framework-for-joint-table-identification-and-cell-structure-recognition-using-visual-context
+    dataset_revision: null
+    evaluator_url: null
+    evaluator_commit: null
+    split: null
+    license_review: DEFERRED_P2
+    model_overlap_status: KNOWN_OVERLAP
+    reason: "Docling TableFormer (docling-ibm-models) explicitly trained on FinTabNet (112k tables) and PubTabNet; cannot serve as independent external GT"
+    status: DEFERRED_P2
+
+  - id: EXT-06
+    name: MC-OCR
+    priority: P2
+    target_version: rivf2021
+    dataset_url: https://www.rivf2021-mc-ocr.vietnlp.com/dataset
+    dataset_revision: null
+    evaluator_url: null
+    evaluator_commit: null
+    split: null
+    license_review: REGISTRATION_REQUIRED
+    model_overlap_status: UNKNOWN
+    reason: "Mobile-captured receipt domain; requires manual registration and does not generalize directly to multi-page annual reports; MDPBench VI already evaluates 120 photographed Vietnamese pages"
+    status: DEFERRED_P2

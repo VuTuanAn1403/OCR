@@ -1,0 +1,74 @@
+name: MDPBench
+description: MDPBench is a benchmark for evaluating multilingual document parsing across digital, photographed, Latin, and non-Latin document subsets.
+evaluation_framework: mdpbench
+
+tasks:
+  - id: overall
+    config: default
+    split: overall
+  - id: digital
+    config: default
+    split: digital
+  - id: photographed
+    config: default
+    split: photographed
+  - id: latin
+    config: default
+    split: latin
+  - id: de
+    config: default
+    split: de
+  - id: en
+    config: default
+    split: en
+  - id: es
+    config: default
+    split: es
+  - id: fr
+    config: default
+    split: fr
+  - id: id
+    config: default
+    split: id
+  - id: it
+    config: default
+    split: it
+  - id: nl
+    config: default
+    split: nl
+  - id: pt
+    config: default
+    split: pt
+  - id: vi
+    config: default
+    split: vi
+  - id: non_latin
+    config: default
+    split: non_latin
+  - id: ar
+    config: default
+    split: ar
+  - id: hi
+    config: default
+    split: hi
+  - id: jp
+    config: default
+    split: jp
+  - id: ko
+    config: default
+    split: ko
+  - id: ru
+    config: default
+    split: ru
+  - id: th
+    config: default
+    split: th
+  - id: zh
+    config: default
+    split: zh
+  - id: zh_t
+    config: default
+    split: zh_t
+  - id: private
+    config: default
+    split: private

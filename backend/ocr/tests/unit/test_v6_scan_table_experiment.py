@@ -3,6 +3,7 @@ Variant A's hidden word layer must round-trip Vietnamese text and never
 alter the source; without L5 GT the comparison stays NOT_EVALUATED."""
 from process_test_helpers import historical_profiles
 import hashlib
+from pathlib import Path
 from types import SimpleNamespace
 
 import pymupdf
@@ -20,6 +21,15 @@ needs_font = pytest.mark.skipif(FONT is None, reason="Noto Sans (Vietnamese glyp
 LINES = [{"text": "Chỉ tiêu Năm 2025", "bbox": [72, 100, 300, 116]},
          {"text": "Doanh thu thuần 1.234.567", "bbox": [72, 130, 300, 146]},
          {"text": "Lợi nhuận sau thuế (25.000)", "bbox": [72, 160, 300, 176]}]
+
+
+def test_bundled_vietnamese_font_when_system_fonts_are_absent(monkeypatch):
+    bundled = Path(__file__).resolve().parents[2] / "assets/fonts/NotoSans-Regular.ttf"
+    assert bundled.is_file()
+    with monkeypatch.context() as isolated:
+        isolated.setattr(Path, "is_file", lambda path: path == bundled)
+        assert default_font() == bundled
+    assert font_record(bundled)["covers_vietnamese"]
 
 
 def _scan(path):

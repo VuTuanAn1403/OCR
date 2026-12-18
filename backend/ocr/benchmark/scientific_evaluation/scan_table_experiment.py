@@ -59,7 +59,8 @@ _NUMBER = re.compile(r"\d")
 def default_font() -> Optional[Path]:
     for candidate in (Path("C:/Windows/Fonts/NotoSans-Regular.ttf"),
                       Path("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"),
-                      Path("/usr/share/fonts/noto/NotoSans-Regular.ttf")):
+                      Path("/usr/share/fonts/noto/NotoSans-Regular.ttf"),
+                      ROOT / "assets/fonts/NotoSans-Regular.ttf"):
         if candidate.is_file():
             return candidate
     return None

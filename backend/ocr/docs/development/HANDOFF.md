@@ -1,10 +1,10 @@
 # Bàn giao
 
-18/12/2026 · Kho OCR trên GitHub dùng `backend/ocr`. Đã chỉnh notebook và CI. Bản sạch đạt 101 ca pytest Kaggle, snapshot và bản đồ. Xem `.tmp/github-review-pytest.log` ở gốc sản phẩm. Tài liệu hiệu năng cục bộ nằm ngoài Git.
+18/12/2026 · Ubuntu, lượt CI `50253220053` bỏ qua 10 ca bảng quét do thiếu phông hệ thống. `default_font()` dùng Noto Sans đi kèm khi cần. Chạy pytest `test_v6_scan_table_experiment.py` mô phỏng thiếu phông, đạt 15/15. Xem `scratch/ci-v8-font-no-system.xml`. Kiểm lại CI hai hệ điều hành. Chưa đo độ chính xác trên nhãn chuẩn.
 
-18/12/2026 · OCR V8 trong `OCR_DTI_PLATFORM/backend/ocr`, mã trích xuất `0ada8700d6ff5f1a`. Xem [hướng dẫn kiểm tra bản độc lập](BAN_DOC_LAP.md) và [mốc tham chiếu](v8-source.json). Tài liệu gốc được giữ tại `ac67962`. Bảy tệp dẫn chứng đã thay đổi kể từ `dcd70cd`, trạng thái tài liệu vẫn là `STALE`. Đánh giá chất lượng cần nhãn chuẩn độc lập.
+18/12/2026 · OCR V8 nằm trong `backend/ocr`, mã trích xuất `0ada8700d6ff5f1a`. Xem [bản độc lập](BAN_DOC_LAP.md) và [mốc nguồn](v8-source.json) từ `ac67962`. Đã chỉnh notebook và CI. Bản sạch đạt 101 ca pytest Kaggle, snapshot và bản đồ, xem `.tmp/github-review-pytest.log` ở gốc sản phẩm. Tài liệu hiệu năng cục bộ nằm ngoài Git.
 
-Đã khôi phục sổ V8 và kiểm tra cấu hình qua Git tạm trong `scripts/source_snapshot.py`. Chạy `scripts/run_pytest_scratch.py` với unit, scientific, legacy_compat và Docling sync rồi chạy riêng 11 ca CUDA. Tổng 3.205 đạt, 1 ca riêng Linux chưa chạy. Xem `scratch/v8-regression-final.json` và `scripts/check_knowledge_map.py --check`. Cần rà soát lại bảy tệp trước khi xác nhận mốc mới.
+Khôi phục sổ V8, kiểm tra cấu hình qua Git tạm. Hồi quy `scripts/run_pytest_scratch.py` với unit, scientific, legacy_compat, Docling sync và 11 ca CUDA riêng đạt 3.205, còn 1 ca Linux. Xem `scratch/v8-regression-final.json`. `scripts/check_knowledge_map.py --check` báo `STALE`, cần rà lại bảy tệp đã đổi từ `dcd70cd`.
 
 21/11/2026. Xuất bản `codex/publish-v8-20261120` tại `dcd70cd`, [OCR_pdf/main](https://github.com/VuTuanAn1403/OCR_pdf), hợp nhất `37ca301`, giữ reading-order/Markdown V8.0.0. Khóa `BASELINE-V8-20261119-002` (`7745704`, LOCKED, 37 model) không nhận dạng extraction mới. [Kết quả công khai](../../benchmark/evidence/v8_publication_20261121.json). Log và receipt chỉ có cục bộ.
 

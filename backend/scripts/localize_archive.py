@@ -7,9 +7,10 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from report_app.access import CONTRACT, UPGRADE
 from report_app.adapters import Bridge
 from report_app.core import BASE, Settings, dump, inside, sha, uid
-from report_app.persistence import connection
+from report_app.persistence import connection, owned_settings
 
 
 def plan(s, archive, rows, pdfs):
@@ -83,18 +84,35 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="Back up and commit after verification")
     parser.add_argument("--data", type=Path, default=BASE / "data")
+    parser.add_argument("--client-contract", action="append")
     args = parser.parse_args()
+    if args.apply and args.client_contract != [CONTRACT]:
+        parser.error(UPGRADE["code"])
     data = args.data.resolve()
     if not (data / "database/dti.sqlite").is_file():
         parser.error("Existing data/database/dti.sqlite required")
-    s = Settings(isolated=True, DATA_ROOT=data)
-    archive = inside(data / "ocr/imports/r2b", [data])
+    s = Settings(isolated=True, prepare=False, DATA_ROOT=data)
+    if args.apply:
+        s = owned_settings(s)
+        with closing(s.owner):
+            s.prepare()
+            inspect_archive(s, apply=True)
+    else:
+        inspect_archive(s, apply=False)
+
+
+def inspect_archive(s, *, apply):
+    archive = inside(s.data / "ocr/imports/r2b", [s.data])
     with connection(s) as db:
         before = snapshot(db)
     updates, entries = plan(s, archive, *before)
     print(f"Ready: {len(updates)} reports and {len(entries)} PDFs")
-    if not args.apply:
-        return
+    if apply:
+        apply_updates(s, before, updates, entries)
+
+
+def apply_updates(s, before, updates, entries):
+    data = s.data
     backup = data / "backups" / ("before-v8-" + uid())
     backup.mkdir(parents=True)
     with connection(s, True) as db:

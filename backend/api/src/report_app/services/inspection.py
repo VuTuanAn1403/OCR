@@ -197,6 +197,45 @@ def native_pages(worker, path, sha, policy, view, request):
     return out
 
 
+def unit_risk(row):
+    """Flag ambiguous monetary units without converting any value."""
+    if not row or not row.get("cells"):
+        return False
+    unit = row.get("unit") or {}
+    text = norm(unit.get("text") or "")
+    pattern = r"\b(?:(?:nghìn|ngàn|triệu|tỷ|tỉ)\s+)?(?:đồng|vnd)\b"
+    headers = [norm(c.get("header") or "") for c in row["cells"] if re.search(r"\d", c.get("raw") or "")]
+    explicit = set(re.findall(pattern, text))
+    units = explicit.union(*(re.findall(pattern, h) for h in headers))
+    return bool(
+        unit.get("inferred")
+        or not explicit
+        or len(units) != 1
+        or any(re.search(r"\b(?:usd|eur|cổ phiếu|người)\b|%", h) for h in [text, *headers])
+    )
+
+
+def uncertain_cells(row):
+    """Touching edges are not an overlap. Never infer missing cell text or coordinates."""
+    boxes = []
+    for cell in row.get("cells") or []:
+        box = cell.get("bbox")
+        if not box or len(box) != 4 or not (cell.get("raw") or "").strip():
+            return True
+        left, top, right, bottom = box
+        if (
+            left >= right
+            or top >= bottom
+            or any(
+                max(left, x1) < min(right, x2) and max(top, y1) < min(bottom, y2)
+                for x1, y1, x2, y2 in boxes
+            )
+        ):
+            return True
+        boxes.append(box)
+    return False
+
+
 def verify(app, record):
     p = record["payload"]
     rows = app.rows(record["id"])
@@ -256,7 +295,20 @@ def verify(app, record):
                 and p.get("config_hash") == CONFIG_HASH
             ):
                 rule = any(v == h["score"] for v, _ in score(key, raw, record["year"]))
-        warning = bool(e and (e.get("review") or str(pg) in p["warnings"]))
+        uncertain_unit = key == "ST2" and unit_risk(row)
+        warning = bool(
+            e
+            and (
+                e.get("review")
+                or str(pg) in p["warnings"]
+                or str(pg) in p.get("region_warnings", {})
+                or uncertain_unit
+                or not row
+                or not row.get("bbox")
+                or uncertain_cells(row)
+                or (key in texts and not texts[key][1])
+            )
+        )
         if h["score"] is None:
             flag = "MISSING"
         elif not active:
@@ -271,6 +323,10 @@ def verify(app, record):
             flag = "VERIFIED"
         out[key] = dict(
             flag=flag,
+            unit_risk=uncertain_unit,
+            text_raw=raw,
+            cells=row.get("cells", []) if row else [],
+            bbox=row.get("bbox") if row else None,
             page=pg,
             quote=quote,
             pdf_text=pdf_text,

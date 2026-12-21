@@ -52,37 +52,8 @@ def verify(s):
         inside(path, [BASE])
     if s.ocr != BASE / "ocr":
         raise ValueError(f"OCR root outside backend/ocr: {s.ocr}")
-    platform = "windows" if os.name == "nt" else "linux"
-    exe = "Scripts/python.exe" if os.name == "nt" else "bin/python"
-    for role in ("cpu", "text", "docling"):
-        cpu = role == "cpu"
-        folder = s.ocr / ".venv" if cpu else s.ocr / ".venv-v62" / role
-        interpreter = s.python if cpu else folder / exe
-        prefix, version, installed = probe(s, interpreter, "-c", PROBE)
-        if version != [3, 11] or Path(prefix).resolve() != folder.resolve():
-            raise ValueError(f"Wrong interpreter for {role}: {prefix}")
-        lock = (
-            s.ocr
-            / "requirements"
-            / (f"v63/{platform}-cpu-app.lock" if cpu else f"v62/{platform}-{role}-gpu.lock")
-        )
-        expected = {
-            name.lower().replace("_", "-"): pin
-            for name, pin in re.findall(r"^([\w.-]+)==(\S+)", lock.read_text("utf-8"), re.M)
-        }
-        different = sorted(k for k, v in expected.items() if installed.get(k) != v)
-        if not expected or different:
-            raise ValueError(f"{lock.name} mismatches: {different}")
-        print(role, len(expected), "pins OK", prefix, flush=True)
-    diag = probe(s, s.python, "-m", "ocr_runtime.diagnose", "--verify-models", "--json")
-    models = diag["model_registry"]
-    if not models.get("files_listed") or models["missing"] or models["hash_mismatch"]:
-        raise ValueError(
-            f"Missing or altered OCR models: {models.get('missing')}, {models.get('hash_mismatch')}"
-        )
-    for path in models["selected_files"].values():
-        inside(path, [s.ocr / "models"])
-    print(models["files_listed"], "registry files verified")
+    verify_workers(s)
+    verify_models(s)
     if not (s.web / "index.html").is_file():
         raise FileNotFoundError(s.web / "index.html")
     if not s.db.is_file():
@@ -113,6 +84,43 @@ def verify(s):
                 if sha(path) != p[digest]:
                     raise ValueError(f"Evidence mismatch: {path}")
         print(len(files), "PDFs,", len(reports), "reports,", len(s.catalog), "catalog entries")
+
+
+def verify_workers(s, roles=("cpu", "text", "docling")):
+    platform = "windows" if os.name == "nt" else "linux"
+    exe = "Scripts/python.exe" if os.name == "nt" else "bin/python"
+    for role in roles:
+        cpu = role == "cpu"
+        folder = s.ocr / ".venv" if cpu else s.ocr / ".venv-v62" / role
+        interpreter = s.python if cpu else folder / exe
+        prefix, version, installed = probe(s, interpreter, "-c", PROBE)
+        if version != [3, 11] or Path(prefix).resolve() != folder.resolve():
+            raise ValueError(f"Wrong interpreter for {role}: {prefix}")
+        lock = (
+            s.ocr
+            / "requirements"
+            / (f"v63/{platform}-cpu-app.lock" if cpu else f"v62/{platform}-{role}-gpu.lock")
+        )
+        expected = {
+            name.lower().replace("_", "-"): pin
+            for name, pin in re.findall(r"^([\w.-]+)==(\S+)", lock.read_text("utf-8"), re.M)
+        }
+        different = sorted(k for k, v in expected.items() if installed.get(k) != v)
+        if not expected or different:
+            raise ValueError(f"{lock.name} mismatches: {different}")
+        print(role, len(expected), "pins OK", prefix, flush=True)
+
+
+def verify_models(s):
+    diag = probe(s, s.python, "-m", "ocr_runtime.diagnose", "--verify-models", "--json")
+    models = diag["model_registry"]
+    if not models.get("files_listed") or models["missing"] or models["hash_mismatch"]:
+        raise ValueError(
+            f"Missing or altered OCR models: {models.get('missing')}, {models.get('hash_mismatch')}"
+        )
+    for path in models["selected_files"].values():
+        inside(path, [s.ocr / "models"])
+    print(models["files_listed"], "registry files verified")
 
 
 if __name__ == "__main__":

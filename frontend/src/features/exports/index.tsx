@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
-import { api, base, when, type Props } from "../../shared/api";
+import { useApi, when, type Props } from "../../shared/api";
 
 export function Exports(p: Props) {
+  const { exportRun, downloadFile } = useApi();
   const [busy, B] = useState(false);
   async function create() {
     B(true);
     try {
-      await api("/exports", { run: p.run });
+      await exportRun(p.run, p.data.runs.find((r) => r.id === p.run)?.revision);
       await p.refresh();
       p.notice("Đã kiểm tra và lưu bản xuất");
     } catch (e) {
@@ -51,14 +52,18 @@ export function Exports(p: Props) {
                 "review_decisions.jsonl",
                 "export_manifest.json",
               ].map((n, i) => (
-                <a
+                <button
                   key={n}
                   className="button"
-                  href={base + "/exports/" + e.id + "?name=" + n}
+                  onClick={() =>
+                    downloadFile("/exports/" + e.id + "?name=" + n, n).catch(
+                      (e) => p.notice(e.message),
+                    )
+                  }
                 >
                   <Download />
                   {["Excel", "JSON", "Lịch sử duyệt", "Kiểm tra tệp"][i]}
-                </a>
+                </button>
               ))}
             </div>
           </section>

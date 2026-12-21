@@ -5,17 +5,32 @@ import socket
 import threading
 import time
 import webbrowser
-from urllib.request import ProxyHandler, build_opener
+from contextlib import closing
+from http.client import HTTPConnection, HTTPException
+from urllib.parse import urlsplit
 
+from report_app.access import CONTRACT, SERVER_REVISION
 from report_app.cli import main
 from report_app.core import Settings
 
 
 def is_ready(url):
+    """Probe only the local listener, without following redirects or using a proxy."""
     try:
-        with build_opener(ProxyHandler({})).open(url + "/openapi.json", timeout=1) as r:
-            return json.load(r)["info"]["title"] == "DTI_AR · OCR V8"
-    except (OSError, ValueError, KeyError):
+        address = urlsplit(url)
+        if address.scheme != "http" or address.hostname != "127.0.0.1" or not address.port:
+            return False
+        with closing(HTTPConnection(address.hostname, address.port, timeout=1)) as client:
+            client.request("GET", "/openapi.json")
+            with client.getresponse() as response:
+                if (
+                    response.status != 200
+                    or response.getheader("X-Server-Contract") != CONTRACT
+                    or response.getheader("X-Server-Revision") != SERVER_REVISION
+                ):
+                    return False
+                return json.load(response)["info"]["title"] == "DTI_AR · OCR V8"
+    except (OSError, HTTPException, ValueError, TypeError, KeyError):
         return False
 
 
@@ -40,4 +55,4 @@ if __name__ == "__main__":
             )
     print(f"Mở {url} · Nhấn Ctrl+C để dừng.", flush=True)
     threading.Thread(target=open_when_ready, args=(url,), daemon=True).start()
-    raise SystemExit(main(["serve", "--host", "127.0.0.1"]))
+    raise SystemExit(main(["--client-contract", CONTRACT, "serve", "--host", "127.0.0.1"]))

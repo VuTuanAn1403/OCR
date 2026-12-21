@@ -2,16 +2,31 @@
 
 import json
 import re
+from contextlib import ExitStack
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from dti_engine.contracts import IND, PILLARS
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from ..core import atomic, dump, inside, now, safe, sha, uid
-from ..persistence import Conflict, connection, many, one, report, reviews
+from ..core import atomic, dump, now, safe, sha, uid
+from ..persistence import Conflict, connection, many, one, report
+from ..persistence.publication import StaleVersion
 from ..services import summary
 from ..services.relocation import provenance
+from .integrity import (
+    FILES,
+    checked,
+    destination,
+    fingerprint,
+    occupied,
+    orphan_created,
+    read_evidence,
+    snapshot,
+    verify,
+)
 
 
 def cell(value):
@@ -21,39 +36,85 @@ def cell(value):
     return value
 
 
-def export(app, run):
+def export(app, run, expected_revision=None):
     safe(run)
-    with connection(app.s) as db:
-        entry = one(db, "select * from runs where id=?", run)
-        if (
-            not db.execute("select 1 from closed_runs where id=?", (run,)).fetchone()
-            and not (app.s.runs / run / "manifest.json").is_file()
-        ):
-            raise Conflict("Lượt phân tích chưa hoàn tất")
-        rev = entry["revision"]
-        old = many(db, "select * from exports where run=? and revision=?", run, rev)
-        if old:
-            for f in ("dti_summary.json", "dti_report.xlsx", "review_decisions.jsonl"):
-                file_for(app.s, old[0]["id"], f)
-            return old[0]
-        rows = [
-            report(db, r["id"])
-            for r in many(db, "select id from reports where run=? order by created", run)
-        ]
-        history = {r["id"]: reviews(db, r["id"]) for r in rows}
-    if not rows:
-        raise ValueError("Lượt này chưa có báo cáo hợp lệ")
+    s = app.s
+    with ExitStack() as cleanup:
+        # Render and inspect the workbook without holding SQLite's writer lock.
+        with connection(s) as db:
+            source = snapshot(db, run)
+            rev = source.run["revision"]
+            if expected_revision is not None and rev != expected_revision:
+                raise StaleVersion("Đã có quyết định mới. Hãy tải lại trước khi xuất.")
+            directory = destination(s, source, rev)
+            old = many(db, "select * from exports where run=? and revision=?", run, rev)
+            if old:
+                verify(db, s, source, old[0], directory)
+                return old[0]
+            if occupied(directory):
+                candidate = directory
+                created = orphan_created(s, directory)
+            else:
+                candidate = Path(
+                    cleanup.enter_context(TemporaryDirectory(dir=s.exports, prefix=".writing-"))
+                )
+                created = now()
+                _render(s, source, candidate, created)
+            record = dict(id=uid(), run=run, revision=rev, created=created)
+            hashes = fingerprint(s, candidate)
+            verify(db, s, source, record, candidate)
+
+        with connection(s, True) as db:
+            if source != snapshot(db, run):
+                raise StaleVersion("Dữ liệu đã thay đổi trong khi xuất")
+            if db.execute("select 1 from exports where run=? and revision=?", (run, rev)).fetchone():
+                raise Conflict("Phiên bản đã được xuất đồng thời. Hãy tải lại.")
+            if fingerprint(s, candidate) != hashes:
+                raise Conflict("Tệp đã thay đổi trong khi xuất")
+            if candidate != directory:
+                directory = destination(s, source, rev)
+                directory.parent.mkdir(exist_ok=True)
+                if occupied(directory):
+                    raise Conflict("Đã có bản xuất này. Không ghi đè.")
+                candidate.rename(directory)
+            db.execute(
+                "insert into exports(id,run,revision,created) values(:id,:run,:revision,:created)",
+                record,
+            )
+        return record
+
+
+def _render(settings, source, temp, created):
+    with checked():
+        wb, meta, summary_data, events = build_workbook(settings.data, source, created)
+    wb.save(temp / "dti_report.xlsx")
+    atomic(temp / "dti_summary.json", summary_data)
+    atomic(temp / "review_decisions.jsonl", "".join(dump(x) + "\n" for x in events).encode())
+    atomic(
+        temp / "export_manifest.json",
+        dict(
+            meta,
+            hashes={f.name: sha(f) for f in temp.iterdir()},
+            rows={tab.title: tab.max_row - 1 for tab in wb},
+        ),
+    )
+
+
+def build_workbook(root, source, created):
+    entry = source.run
+    run, rev = entry["id"], entry["revision"]
     weights = json.loads(entry["weights"])
+    rows = [
+        dict(source.reports[rid], payload=json.loads(source.reports[rid]["payload"]), weights=weights)
+        for rid in source.history
+    ]
     state = weights["state"]
     label = {"PROVISIONAL": "Điểm tạm", "FROZEN_PILOT": "Thử nghiệm", "FROZEN_RESEARCH": "Nghiên cứu"}[
         state
     ]
-    id = uid()
-    created = now()
-    directory = app.s.exports / run / str(rev)
-    temp = directory.parent / (".writing-" + id)
-    temp.mkdir(parents=True)
     wb = Workbook()
+    wb.properties.title = f"DTI · {run} · phiên bản {rev}"
+    wb.properties.subject = f"Trọng số {weights['version']} · toàn lượt"
     wb.remove(wb.active)
     sheets = {}
 
@@ -145,10 +206,11 @@ def export(app, run):
     for r in rows:
         rid = r["id"]
         p = r["payload"]
-        evidence = app.rows(rid)
+        evidence = read_evidence(root, rid, p)
         final = {}
         prefix = (r["company"], r["year"])
-        for event in history[rid]:
+        for raw in source.history[rid]:
+            event = dict(raw, evidence=json.loads(raw["evidence"]))
             k = event["code"]
             add(
                 "Review_History",
@@ -262,71 +324,43 @@ def export(app, run):
             col[0].fill = PatternFill("solid", fgColor="144F51")
             col[0].font = Font(name="Calibri", bold=True, color="FFFFFF")
         tab.row_dimensions[1].height = 26
-    file = temp / "dti_report.xlsx"
-    wb.save(file)
-    atomic(
-        temp / "dti_summary.json",
-        dict(meta, documents=summaries, errors=json.loads(entry["errors"]), weights=weights),
-    )
-    atomic(temp / "review_decisions.jsonl", "".join(dump(x) + "\n" for x in events).encode())
-    check = load_workbook(file, read_only=True, data_only=True)
-    try:
-        if check.sheetnames != list(sheets) or any(
-            sh.max_row != sheets[sh.title].max_row for sh in check
-        ):
-            raise ValueError("Sai số dòng xuất")
-        for row, s in zip(
-            check["DTI_Summary"].iter_rows(min_row=2, values_only=True), summaries, strict=True
-        ):
-            for idx, key in ((5, "machine"), (6, "reviewed")):
-                val = s[key]["total"]
-                if (val is None) != (row[idx] is None) or abs((val or 0) - (row[idx] or 0)) > 1e-7:
-                    raise ValueError("Sai điểm xuất")
-    finally:
-        check.close()
-    atomic(
-        temp / "export_manifest.json",
-        dict(
-            meta,
-            hashes={f.name: sha(f) for f in temp.iterdir()},
-            rows={k: t.max_row - 1 for k, t in sheets.items()},
-        ),
-    )
-    with connection(app.s, True) as db:
-        if directory.exists():
-            raise Conflict("Đã có bản xuất này. Không ghi đè.")
-        temp.rename(directory)
-        db.execute("insert into exports values(?,?,?,?)", (id, run, rev, created))
-    return dict(id=id, run=run, revision=rev, created=created)
+    data = dict(meta, documents=summaries, errors=json.loads(entry["errors"]), weights=weights)
+    return wb, meta, data, events
+
+
+def _registered_folder(db, s, record):
+    source = snapshot(db, record["run"])
+    folder = destination(s, source, record["revision"])
+    verify(db, s, source, record, folder)
+    return folder
 
 
 def list_exports(s):
     with connection(s) as db:
-        return many(
-            db,
-            "select e.*,e.revision<>r.revision as stale from exports e join runs r on r.id=e.run order by e.created desc",
-        )
+        return published_exports(db, s)
+
+
+def published_exports(db, s):
+    records = many(
+        db,
+        "select e.*,e.revision<>r.revision as stale from exports e join runs r on r.id=e.run order by e.created desc",
+    )
+    valid = []
+    for record in records:
+        try:
+            _registered_folder(db, s, record)
+        except Conflict:
+            continue
+        valid.append(record)
+    return valid
 
 
 def file_for(s, id, name):
-    if name not in (
-        "dti_report.xlsx",
-        "dti_summary.json",
-        "export_manifest.json",
-        "review_decisions.jsonl",
-    ):
+    if name not in FILES:
         raise KeyError("Tên tệp không hợp lệ")
     with connection(s) as db:
         e = one(db, "select * from exports where id=?", id)
-    folder = s.exports / e["run"] / str(e["revision"])
-    path = inside(folder / name, [s.exports])
-    if name != "export_manifest.json":
-        manifest = json.loads(
-            inside(folder / "export_manifest.json", [s.exports]).read_text(encoding="utf8")
-        )
-        if manifest["hashes"][name] != sha(path):
-            raise Conflict("Tệp đã thay đổi sau khi xuất")
-    return path
+        return _registered_folder(db, s, e) / name
 
 
 def import_reviews(app, rid, events):
@@ -349,12 +383,6 @@ def import_reviews(app, rid, events):
                 or e.get("machine_score") != r["payload"]["scores"][e["code"]]["score"]
             ):
                 raise Conflict("Nguồn, phương thức hoặc thang chấm đã thay đổi. Cần duyệt lại.")
-            if db.execute(
-                "select 1 from reviews where report=? and (origin=? or event=?)",
-                (rid, e["event"], e["event"]),
-            ).fetchone():
-                skipped += 1
-                continue
             if e.get("saw_machine_hints") is not True or not e.get("event"):
                 raise Conflict("Thiếu định danh hoặc lịch sử xem đề xuất")
             if (
@@ -362,12 +390,56 @@ def import_reviews(app, rid, events):
                 or [app.rows(rid)[i] for i in e["evidence"]] != e["locators"]
             ):
                 raise Conflict("Dẫn chứng đã thay đổi")
+            # An exported import still refers to the original event. A changed
+            # decision with the same origin is a conflict, never a successful replay.
+            origin = e.get("origin") or e["event"]
+            if not isinstance(origin, str) or not origin.strip():
+                raise Conflict("Thiếu định danh sự kiện gốc")
+            previous = db.execute(
+                """SELECT * FROM reviews WHERE report=?
+                   AND (origin IN (?,?) OR event IN (?,?))""",
+                (rid, origin, e["event"], origin, e["event"]),
+            ).fetchall()
+            if previous:
+                saved = previous[0]
+                if (
+                    len(previous) != 1
+                    or (saved["origin"] or saved["event"]) != origin
+                    or any(
+                        dump(saved[key]) != dump(e.get(key))
+                        for key in (
+                            "code",
+                            "score",
+                            "reason",
+                            "reviewer",
+                            "row_version",
+                            "transcription",
+                        )
+                    )
+                    or json.loads(saved["evidence"]) != e["evidence"]
+                ):
+                    raise Conflict("Mã sự kiện đã có nhưng nội dung quyết định khác")
+                skipped += 1
+                continue
+            proof = None
+            if e.get("score") == 0:
+                from ..drafts import proof_for
+
+                proof = proof_for(r, app.s, e["code"])
+                if proof and (not getattr(app.s, "phase2", False) or e.get("coverage_proof") != proof):
+                    raise Conflict("Thiếu bằng chứng kiểm vùng đúng nguồn. Cần duyệt lại.")
             data = dict(
                 e,
                 row_version=e["row_version"] - 1,
-                coverage_checked=True,
+                coverage_checked=bool(proof),
                 transcription=json.loads(e["transcription"]) if e["transcription"] else None,
             )
-            app.save(db, r, data, e["event"])
+            event = app.save(db, r, data, origin)
+            if getattr(app.s, "phase2", False):
+                from ..drafts import invalidate
+
+                invalidate(db, rid, {e["code"]})
+                if proof:
+                    db.execute("INSERT INTO review_checks VALUES(?,?)", (event["event"], dump(proof)))
             count += 1
     return dict(imported=count, skipped=skipped)

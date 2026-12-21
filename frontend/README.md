@@ -38,4 +38,10 @@ Giao diện sản phẩm tại [cổng 8000](http://127.0.0.1:8000) do FastAPI p
 
 ## Thử nghiệm trên Chrome
 
-Chạy `npm.cmd test` sau khi dựng giao diện và chuẩn bị dữ liệu `r2b02_v31_final` cùng PDF gốc. [Máy chủ kiểm thử](../backend/scripts/ui_test_server.py) sao lưu SQLite sang thư mục thử nghiệm trong `.tmp/browser/`, phục vụ trên cổng 8071. Các lần ghi thử và tệp xuất đều thuộc bản sao. [Kịch bản](../tests/e2e/dashboard.spec.cjs) kiểm tra sơ đồ Mermaid, báo cáo SMC và GEG, chọn vùng trên trang, lịch sử sau khi mở lại, bốn tab, tải tệp và chiều rộng màn hình 390 px. Nhánh phân tích lại ưu tiên dữ liệu thử GPU mới `standalone01` và nhận `smoke02` khi chạy lại trên dữ liệu cũ. [Kịch bản bổ sung](../tests/e2e/tabs.spec.cjs) kiểm tra lưu nhiều dòng, đối chiếu PDF, tìm thực thể, phiên bản trọng số, xem thử văn bản và khóa phân xử với hai người chấm. Ca chấm độc lập ưu tiên lô một trang `standalone01`, sau đó đến `smoke01`. Tệp ảnh chụp thử trong `.tmp/` có thể chứa dữ liệu báo cáo.
+Tại `backend/`, chuẩn bị môi trường kiểm thử bằng `uv sync --locked --all-packages`. Sau khi dựng giao diện, chạy `npm.cmd test` tại `frontend/` với Chrome và cổng 8071 trống. Trên Linux, cài Chromium cho Playwright. Biến `GD0_WEB_DIST` có thể trỏ tới thư mục build riêng bằng đường dẫn tuyệt đối.
+
+[Máy chủ thử](../backend/scripts/ui_test_server.py) tạo kho tạm gồm SQLite, PDF tổng hợp và nguồn OCR mô phỏng. Mỗi lần chạy có kho riêng. Không cần DB vận hành, PDF gốc hay GPU. [Kịch bản dashboard](../tests/e2e/dashboard.spec.cjs) và [các tab](../tests/e2e/tabs.spec.cjs) kiểm tra bốn tab MP, 18 chỉ báo, duyệt đơn và nhóm, chấm mù, ảnh nguồn, tải tệp, trọng số và khung 390 px. Ảnh chụp nằm trong `.tmp/playwright/<mã lượt>/`.
+
+Từ [GĐ1.2](../docs/architecture/PHASE_1_2_F2.md), liên kết duyệt và lịch sử cần ID hợp lệ. Khi màn hình báo **Không thể mở hồ sơ**, kiểm tra liên kết, mở **Danh sách** để tự chọn hoặc bấm **Về tổng quan**. Trình duyệt chỉ ghi nhớ hồ sơ sau khi phản hồi khớp với lựa chọn. Mã cũ không còn trong danh sách cũng cần người dùng chọn lại.
+
+[Ca F2](../tests/e2e/dashboard.spec.cjs) kiểm tra cả URL, yêu cầu mạng và lượt xem trong SQLite giả. [Các ca điều hướng](../tests/e2e/navigation.spec.cjs) kiểm tra phản hồi muộn, sai hồ sơ và đổi người duyệt. [Reporter](../tests/e2e/required.cjs) từ chối ca bị bỏ qua hoặc được đánh dấu lỗi dự kiến.

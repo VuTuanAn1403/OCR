@@ -53,10 +53,9 @@ def compare_scores(answers):
 def run_quotes(app, current):
     with connection(app.s) as db:
         ids = many(db, "select id from reports where run=? order by id", current["run"])
+        records = [report(db, item["id"]) for item in ids]
     by_id = {}
-    for item in ids:
-        with connection(app.s) as db:
-            r = report(db, item["id"])
+    for r in records:
         if not any(h["score"] for h in r["payload"]["scores"].values()):
             by_id[r["id"]] = dict(active=0, checked=0, matched=0, pdf_error=None)
             continue

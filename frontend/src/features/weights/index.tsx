@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { api, base, fmt, label, type Props } from "../../shared/api";
-import { JsonFile } from "../../shared/ui";
+import { useApi, fmt, label, type Props } from "../../shared/api";
+import { JsonFile, RevealScores } from "../../shared/ui";
 export function Weights(
   p: Props & { view: any; setView: (view: any) => void; original: any },
 ) {
+  const { api, downloadFile } = useApi();
   const { view, setView: W } = p;
   const [busy, wait] = useState(false);
   function reset() {
@@ -53,6 +54,7 @@ export function Weights(
           Chỉ dùng báo cáo có đủ 18 điểm chuyên gia. Thêm báo cáo không thay đổi
           phiên bản đã chốt.
         </p>
+        <RevealScores showScores={p.showScores} user={p.user} />
         {eligible.length ? (
           <div className="row wrap">
             {eligible.map((d) => (
@@ -80,13 +82,16 @@ export function Weights(
           </p>
         )}
         <div className="row wrap">
-          <a
+          <button
             className="button"
-            href={base + "/weights/template"}
-            download="phieu.json"
+            onClick={() =>
+              downloadFile("/weights/template", "phieu.json").catch((e) =>
+                E(e.message),
+              )
+            }
           >
             Mẫu phiếu AHP
-          </a>
+          </button>
           <JsonFile
             title="Nhập phiếu khảo sát"
             load={async (data) => {

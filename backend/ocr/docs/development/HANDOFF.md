@@ -1,5 +1,9 @@
 # Bàn giao
 
+21/12 · [Tích hợp sau GĐ4](../../../../docs/architecture/PLAN_REVIEW.md). Gói Windows gọi worker CPU trong môi trường OCR tách riêng. Đã kiểm nhánh từ chối lô thiếu dữ liệu. Chưa chạy lô hợp lệ hay GPU. Giữ thuật toán, model, GT, kho gốc và điểm dừng M.3–M.4.
+
+18/12 · Codex và kiểm tra tại gốc `docs/CODEX_TEAM.md`
+
 18/12/2026 · Ubuntu, lượt CI `50253220053` bỏ qua 10 ca bảng quét do thiếu phông hệ thống. `default_font()` dùng Noto Sans đi kèm khi cần. Chạy pytest `test_v6_scan_table_experiment.py` mô phỏng thiếu phông, đạt 15/15. Xem `scratch/ci-v8-font-no-system.xml`. Kiểm lại CI hai hệ điều hành. Chưa đo độ chính xác trên nhãn chuẩn.
 
 18/12/2026 · OCR V8 nằm trong `backend/ocr`, mã trích xuất `0ada8700d6ff5f1a`. Xem [bản độc lập](BAN_DOC_LAP.md) và [mốc nguồn](v8-source.json) từ `ac67962`. Đã chỉnh notebook và CI. Bản sạch đạt 101 ca pytest Kaggle, snapshot và bản đồ, xem `.tmp/github-review-pytest.log` ở gốc sản phẩm. Tài liệu hiệu năng cục bộ nằm ngoài Git.
@@ -33,3 +37,9 @@ Khôi phục sổ V8, kiểm tra cấu hình qua Git tạm. Hồi quy `scripts/r
 - **05/12 Frontend/backend & Audit:** `ocr_pipeline/{cli,backend,scheduler}.py` chạy CLI → CPU → subprocess/JSON (`workers=1`, A→B→export); `scripts/serve_review_sheets.py` chỉ duyệt HTML. Giữ `REVIEW_REQUIRED` ([báo cáo](../../PROJECT_CLEANUP_REPORT.md), [quyết định](DECISIONS.md)). Dọn scratch 05/12 xóa 517 thư mục `runs/*/pytest` (`C:/kk_2/_scratch_review_20261205/KET_QUA_XOA_517_LUOT.md`).
 - **04/12**. Xem [nhật ký lưu trữ](CLEANUP_20261204.md).
 - **23/11–03/12**. Các báo cáo nghiên cứu và kho `GT_RESULTS` thuộc môi trường cũ. Bản tích hợp chỉ dùng [tổng quan công nghệ](../../TONG_QUAN_CONG_NGHE.md) và [lịch sử](CLEANUP_20261204.md#bàn-giao-lịch-sử-được-giữ) làm tài liệu tham khảo.
+
+- 21/12/2026 · [GĐ2](../../../../docs/architecture/PHASE_2.md) chỉnh bên ứng dụng gọi bridge CPU, thêm hạn chờ, hủy và thử lại theo nguồn. Không đổi model, extraction hay thuật toán. Kiểm kỹ thuật trong .tmp/gd2-c05e/smoke.log tại gốc tích hợp. Bản đồ V8 báo SOURCE ac67962, verified_head dcd70cd STALE. Không chạy inference mới, chất lượng NOT_EVALUATED.
+
+- 21/12/2026 · [GĐ3](../../../../docs/architecture/PHASE_3.md) tách phần quản lý tiến trình ứng dụng sang report_app/adapters/process.py. Thêm cờ kiểm dữ liệu vùng và đơn vị tại dịch vụ kiểm định. Kiểm chọn lọc .tmp/gd3-c05e/target.log và sources.log. Không đổi inference, không đánh giá lại chất lượng.
+
+- 21/12/2026 · [GĐ4](../../../../docs/architecture/PHASE_4.md) chỉ dùng SyntheticBridge với PDF mẫu trong bản CPU. Không đóng gói model, không thực hiện nhận dạng mới. Log ứng dụng tại .tmp/gd4-c05e/installed-smoke.log và browser.log. Giữ nguyên trạng thái OCR.

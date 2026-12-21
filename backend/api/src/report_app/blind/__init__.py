@@ -1,11 +1,14 @@
 import json
 import zipfile
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from dti_engine.contracts import IND, RUBRIC, norm
 
-from ..core import dump, now, uid, validate_region
+from ..core import dump, now, safe, uid, validate_region
 from ..persistence import Conflict, connection, many, one, report
+from ..reconciliation.files import checked_path
+from .archive import check_package
 
 
 def agreement(a, b):
@@ -28,55 +31,75 @@ def check(db, r, who):
     if db.execute("select 1 from exposure where sha=? and rater=?", (r["sha"], who)).fetchone():
         raise Conflict("Người chấm đã xem gợi ý cho báo cáo này")
     for v in many(db, "select body from weights"):
-        if any(x["company"] == r["company"] for x in json.loads(v["body"])["refs"]):
+        if any(
+            x["company"] == r["company"] or x["sha"] == r["sha"] for x in json.loads(v["body"])["refs"]
+        ):
             raise Conflict("Doanh nghiệp đã dùng trong tập tham chiếu")
+
+
+def form_html(key, who, checksum, p, rows):
+    neutral = {k: dict(name=v["name"], levels=v["levels"]) for k, v in IND.items()}
+    texts = [""] * p["pages"]
+    for row in rows.values():
+        texts[row["page"] - 1] += row["raw"] + "\n"
+    payload = dict(package=key, rater=who, rubric=RUBRIC, sha=checksum, indicators=neutral, pages=texts)
+    return (
+        Path(__file__)
+        .with_name("form.html")
+        .read_text(encoding="utf8")
+        .replace("__DATA__", dump(payload).replace("<", r"\u003c"))
+    )
 
 
 def package(app, rid, rater):
     who = norm(rater)
     if not who:
         raise ValueError("Thiếu người chấm")
-    with connection(app.s, True) as db:
+    with connection(app.s) as db:
         r = report(db, rid)
         check(db, r, who)
-        if not app.find_pdf(r["payload"]):
+        p = r["payload"]
+        path = app.find_pdf(p)
+        if not path:
             raise ValueError("Thiếu PDF gốc")
         old = many(db, "select * from blind where report=?", rid)
         cur = next((x for x in old if x["rater"] == who), None)
         if cur:
-            key = cur["id"]
+            key = safe(cur["id"])
         elif len(old) >= 2:
             raise ValueError("Đã có hai người chấm")
         else:
             key = uid()
-            db.execute("insert into blind values(?,?,?,?,?)", (key, rid, who, None, now()))
     folder = app.s.blind / key
-    folder.mkdir(exist_ok=True)
     target = folder / "package.zip"
-    if target.exists():
+    html = form_html(key, who, r["sha"], p, app.rows(rid))
+    if cur:
+        # Preserve missing or corrupt packages for investigation. Never regenerate in place.
+        try:
+            checked_path(app.s.data, target)
+            check_package(target, html.encode("utf-8"), p["pages"])
+        except (OSError, ValueError) as exc:
+            raise ValueError("BLIND_PACKAGE") from exc
         return key, target
-    neutral = {k: dict(name=v["name"], levels=v["levels"]) for k, v in IND.items()}
-    p = r["payload"]
-    path = app.find_pdf(p)
-    if not path:
-        raise ValueError("Thiếu PDF gốc")
-    texts = [""] * p["pages"]
-    for row in app.rows(rid).values():
-        texts[row["page"] - 1] += row["raw"] + "\n"
-    payload = dict(package=key, rater=who, rubric=RUBRIC, sha=r["sha"], indicators=neutral, pages=texts)
-    html = (
-        Path(__file__)
-        .with_name("form.html")
-        .read_text(encoding="utf8")
-        .replace("__DATA__", dump(payload).replace("<", r"\u003c"))
-    )
-    tmp = folder / (uid() + ".tmp")
-    with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as z:
-        z.writestr("index.html", html)
-        for g in p["geometry"]:
-            png, _ = app.images.render(p, path, g, dpi=105)
-            z.writestr(f"pages/{g['page']}.png", png)
-    tmp.replace(target)
+    # Render without a writer lock. Publish before committing the new assignment.
+    with TemporaryDirectory(dir=app.s.blind) as scratch:
+        tmp = Path(scratch) / "package.zip"
+        with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as z:
+            z.writestr("index.html", html)
+            for g in p["geometry"]:
+                png, _ = app.images.render(p, path, g, dpi=105)
+                z.writestr(f"pages/{g['page']}.png", png)
+        with connection(app.s, True) as db:
+            current = report(db, rid)
+            if current["sha"] != r["sha"]:
+                raise Conflict("Hồ sơ đã thay đổi")
+            check(db, current, who)
+            raters = many(db, "select rater from blind where report=?", rid)
+            if len(raters) >= 2 or any(row["rater"] == who for row in raters):
+                raise Conflict("Phân công đã thay đổi. Hãy tải lại.")
+            db.execute("insert into blind values(?,?,?,?,?)", (key, rid, who, None, now()))
+            folder.mkdir()
+            tmp.replace(target)
     return key, target
 
 
@@ -126,6 +149,7 @@ def import_form(app, form, expected_report=None):
 
 
 def stats(db, rid):
+    report(db, rid)
     forms = many(
         db, "select * from blind where report=? and submission is not null order by created", rid
     )
@@ -182,4 +206,5 @@ def adjudicate(app, rid, values, reviewer):
             positives=len(positives),
         )
         db.execute("insert into adjudicated values(?,?)", (rid, dump(result)))
+        app.viewed(db, r, reviewer)
         return result

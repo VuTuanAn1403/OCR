@@ -1,82 +1,14 @@
 import json
-import os
-import signal
 import sqlite3
-import subprocess
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
 from ..adapters import published
+from ..adapters.process import run_process
 from ..core import Cancelled, dump, inside, now, safe, uid
 from ..persistence import connection, one
-
-
-def run_process(command, cwd, env, log, stop, progress):
-    """Use a Windows kill-on-close job, or own process group on POSIX."""
-    flags = 0
-    if os.name == "nt":
-        import win32con
-
-        # Assign the launcher to the job before it can spawn its own interpreter.
-        flags = subprocess.CREATE_NO_WINDOW | win32con.CREATE_SUSPENDED
-    child = subprocess.Popen(
-        command,
-        cwd=cwd,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        stdout=log,
-        stderr=subprocess.STDOUT,
-        start_new_session=os.name != "nt",
-        creationflags=flags,
-    )
-    job = None
-    try:
-        if os.name == "nt":
-            import psutil
-            import win32api
-            import win32job
-
-            job = win32job.CreateJobObject(None, "")
-            kind = win32job.JobObjectExtendedLimitInformation
-            limits = win32job.QueryInformationJobObject(job, kind)
-            limits["BasicLimitInformation"]["LimitFlags"] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-            win32job.SetInformationJobObject(job, kind, limits)
-            process = win32api.OpenProcess(
-                win32con.PROCESS_SET_QUOTA | win32con.PROCESS_TERMINATE, False, child.pid
-            )
-            try:
-                win32job.AssignProcessToJobObject(job, process)
-            finally:
-                process.Close()
-            psutil.Process(child.pid).resume()
-        while child.poll() is None:
-            if stop.wait(0.5):
-                raise Cancelled()
-            progress()
-        return child.returncode
-    finally:
-        if job:
-            try:
-                win32job.TerminateJobObject(job, 1)
-                deadline = time.monotonic() + 15
-                while win32job.QueryInformationJobObject(
-                    job, win32job.JobObjectBasicAccountingInformation
-                )["ActiveProcesses"]:
-                    if time.monotonic() > deadline:
-                        raise RuntimeError("Chưa xác nhận cây tiến trình đã thoát")
-                    time.sleep(0.1)
-            finally:
-                job.Close()
-        elif os.name != "nt":
-            try:
-                os.killpg(child.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-        if child.poll() is None:
-            child.kill()
-        child.wait(timeout=15)
 
 
 def pipeline(
@@ -89,6 +21,7 @@ def pipeline(
     progress=lambda s: None,
     stop=None,
     metadata=None,
+    dti_progress=None,
 ):
     s = app.s
     if analyze:
@@ -136,7 +69,7 @@ def pipeline(
         raise ValueError(f"OCR dừng với mã {exit_code}. Xem {logfile.name}")
     allowed = published(output)
     if analyze:
-        return app.analyze([output], run, version, allowed, progress, metadata)
+        return app.analyze([output], run, version, allowed, dti_progress or progress, metadata)
     return dict(
         run=run,
         ocr=output.name,
@@ -154,8 +87,19 @@ class Jobs:
         self.app = app
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.events = {}
+        self.phase2 = getattr(app.s, "phase2", False)
 
     def recover(self):
+        if self.phase2:
+            with connection(self.app.s) as db:
+                rows = db.execute(
+                    "select id,request from jobs where state in ('QUEUED','RUNNING')"
+                ).fetchall()
+            for row in rows:
+                self.finish(
+                    row["id"], json.loads(row["request"]), "FAILED", "Ứng dụng đã dừng giữa chừng"
+                )
+            return
         with connection(self.app.s, True) as db:
             db.execute(
                 "update jobs set state='FAILED',detail='Ứng dụng đã dừng giữa chừng' where state in ('QUEUED','RUNNING')"
@@ -166,7 +110,35 @@ class Jobs:
             stop.set()
         self.pool.shutdown(wait=True)
 
+    def finish(self, id, req, state, detail, result=None):
+        from .outcomes import outcome
+
+        try:
+            state, detail, result = outcome(self.app.s, id, req, state, detail, result)
+        except Exception as exc:
+            state, detail, result = "FAILED", str(exc)[:500], None
+        with connection(self.app.s, True) as db:
+            db.execute(
+                "update jobs set state=?,detail=?,updated=?,result=? where id=?",
+                (state, detail, now(), dump(result), id),
+            )
+
     def submit(self, request):
+        if (
+            getattr(self.app.s, "phase4", False)
+            and not getattr(self.app.s, "gpu", False)
+            and request["mode"] != "analyze"
+        ):
+            raise ValueError(
+                "Chưa bật nhận dạng mới. Hãy kiểm tra GPU và model hoặc dùng nguồn đã công bố."
+            )
+        if self.phase2:
+            from .outcomes import snapshot
+
+            inputs = snapshot(self.app.s, request)
+            if len({row["id"] for row in inputs}) != len(inputs):
+                raise ValueError("Trùng mã nguồn trong lô. Hãy chọn từng lô.")
+            request = dict(request, inputs=inputs)
         id = uid()
         stop = self.events[id] = threading.Event()
         stored = dict(request, path=self.app.s.stored_path(request["path"]))
@@ -175,34 +147,50 @@ class Jobs:
                 "insert into jobs values(?,?,?,?,?,?,?)",
                 (id, dump(stored), "QUEUED", "Chờ xử lý", now(), now(), None),
             )
-        self.pool.submit(self.work, id, request, stop)
+        self.pool.submit(self.dispatch, id, request, stop)
         return {"id": id}
+
+    def dispatch(self, id, req, stop):
+        if self.phase2:
+            with self.app.bridge.cancellation(stop):
+                return self.work(id, req, stop)
+        return self.work(id, req, stop)
 
     def work(self, id, req, stop):
         s = self.app.s
         run = "web_" + id[:12]
 
         def update(state, detail, result=None):
+            if self.phase2 and state != "RUNNING":
+                return self.finish(id, req, state, detail, result)
             with connection(s, True) as db:
                 db.execute(
                     "update jobs set state=?,detail=?,updated=?,result=? where id=?",
                     (state, detail, now(), dump(result), id),
                 )
 
-        def progress(text):
+        def progress(text, stage="checking"):
             if stop.is_set():
                 raise Cancelled()
-            update("RUNNING", text)
+            update("RUNNING", text, {"stage": stage} if self.phase2 else None)
 
         try:
             progress("Kiểm tra nguồn")
+            if self.phase2:
+                from .outcomes import snapshot
+
+                if snapshot(s, req) != req["inputs"]:
+                    raise ValueError("Đầu vào đã thay đổi sau khi xếp hàng")
             if req["mode"] == "analyze":
                 allowed = None
                 if req.get("published"):
                     path = inside(req["path"], [s.raw])
                     if req.get("document"):
                         items = published(inside(path.parent, [s.raw]))
-                        allowed = {req["document"]: items[req["document"]]}
+                        item = items[req["document"]]
+                        if self.phase2 and item.get("completion_sha256") != req.get("completion"):
+                            raise ValueError("Biên nhận OCR đã đổi sau khi xếp hàng")
+                        allowed = {req["document"]: item}
                     else:
                         allowed = published(path)
                 res = self.app.analyze(
@@ -210,7 +198,7 @@ class Jobs:
                     run,
                     req.get("version"),
                     allowed=allowed,
-                    progress=progress,
+                    progress=lambda msg: progress(msg, "dti"),
                     metadata=req.get("metadata"),
                 )
             else:
@@ -221,9 +209,10 @@ class Jobs:
                     run,
                     req.get("version"),
                     req["mode"] == "pipeline",
-                    progress,
+                    lambda msg: progress(msg, "ocr"),
                     stop,
                     req.get("metadata"),
+                    dti_progress=lambda msg: progress(msg, "dti"),
                 )
             errors = res["errors"]
             state = "SUCCEEDED" if not errors else ("PARTIAL" if res["ids"] else "FAILED")
@@ -242,9 +231,15 @@ class Jobs:
         stop.set()
         return {"id": id}
 
-    def retry(self, id):
+    def retry(self, id, source=None):
         with connection(self.app.s) as db:
             job = one(db, "select * from jobs where id=?", id)
+        if self.phase2:
+            from .outcomes import retry_request
+
+            if job["state"] in ("QUEUED", "RUNNING"):
+                raise ValueError("Tác vụ chưa kết thúc")
+            return self.submit(retry_request(self.app.s, job, source))
         if job["state"] not in ("FAILED", "CANCELLED", "PARTIAL"):
             raise ValueError("Tác vụ không cần chạy lại")
         req = json.loads(job["request"])

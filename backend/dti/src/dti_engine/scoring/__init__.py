@@ -57,7 +57,9 @@ ACTIVE = re.compile(
 TECH = re.compile(
     r"hệ thống|công nghệ|ứng dụng|phần mềm|mô hình|giải pháp|nền tảng|thuật toán|dữ liệu|phân tích|tự động|trí tuệ|robot|triển khai|vận hành|giải ngân|dự án"
 )
-AMOUNT = re.compile(r"\d[\d., ]*\s*(?:tỷ|tỉ|triệu|nghìn|đồng|vnd|usd|%\s*(?:doanh thu|capex|ngân sách))")
+AMOUNT = re.compile(
+    r"(?<!\d)\d[\d., ]{0,48}(?:tỷ|tỉ|triệu|nghìn|đồng|vnd|usd|%\s*(?:doanh thu|capex|ngân sách))"
+)
 OTHER = re.compile(
     r"(?:đối tác|khách hàng|đối thủ|nhà cung cấp|các doanh nghiệp|nhiều ngân hàng|thị trường)(?: của (?:công ty|chúng tôi))?\s+(?:đã|đang|dự kiến|sẽ|có kế hoạch|triển khai|sử dụng)"
 )
@@ -69,6 +71,35 @@ PAY = re.compile(
 )
 
 
+def _project_funding(text):
+    """Keep shared project clauses but exclude amounts tied to another object."""
+    parts = []
+    for clause in re.split(r",\s+|\s+(?:và|nhưng|còn|trong khi|đồng thời)\s+", text):
+        payment = PAY.search(clause)
+        if payment:
+            # An explicit beneficiary overrides the preceding project topic.
+            target = re.search(
+                r"\b(?:cho|để|vào|phục vụ)\s+(?!(?:năm|quý|tháng|ngày|đầu|giữa|cuối|kỳ|\d{4})\b)(.+)",
+                clause[payment.end() :],
+            )
+            if target and not _project_reference(target[1]):
+                clause = clause[: payment.start()]
+        if not _project_reference(clause) and re.search(
+            r"\b(?:doanh thu|lợi nhuận|tổng tài sản|chi phí|giá vốn)\b", clause
+        ):
+            # A share of revenue is an allowed measure, unlike a revenue figure.
+            if not re.search(r"%\s*doanh thu", clause):
+                continue
+        parts.append(clause)
+    return " ".join(parts).strip()
+
+
+def _project_reference(text):
+    return TOPICS["ST2"].search(text) or re.search(
+        r"\b(?:dự án|hệ thống|hạng mục|chương trình|danh mục) (?:này|trên|đó|nêu trên)\b", text
+    )
+
+
 def level(code, text, year):
     t = norm(text)
     if EXCLUDE.search(t) or OTHER.search(t):
@@ -77,6 +108,16 @@ def level(code, text, year):
         r"khấu hao|hao mòn|nguyên giá|vốn hóa và hạch toán|tài sản cố định vô hình", t
     ) and not re.search("phê duyệt|giải ngân|dự án", t):
         return None
+    if code == "ST2":
+        # Never borrow a payment or amount from a separate financial statement.
+        clauses = re.split(
+            r"[!?;]+|\.(?!\d)|,\s*(?=(?:doanh thu|lợi nhuận|tổng tài sản)\b)",
+            t,
+        )
+        if len(clauses) > 1:
+            matches = (level(code, clause, year) for clause in clauses if clause.strip())
+            return max(filter(None, matches), key=lambda match: match[0], default=None)
+        t = _project_funding(t)
     topic = TOPICS[code].search(t)
     if not topic or re.match(r"\s*[:#]?\s*\d{5,}", t[topic.end() :]):
         return None
@@ -163,9 +204,15 @@ def level(code, text, year):
         return 1, "Kế hoạch hoặc giai đoạn chuẩn bị"
     if not ACTIVE.search(t):
         return None
-    if not any(
-        abs(a.start() - b.start()) < 105 for a in ACTIVE.finditer(t) for b in TOPICS[code].finditer(t)
-    ):
+    # Keep the proximity check linear even in a long OCR paragraph.
+    topics = TOPICS[code].finditer(t)
+    current = next(topics, None)
+    for action in ACTIVE.finditer(t):
+        while current and current.start() <= action.start() - 105:
+            current = next(topics, None)
+        if current and current.start() < action.start() + 105:
+            break
+    else:
         return None
     if code == "IN3" and (
         re.search("khuyến nghị|cần phải", t)
@@ -206,8 +253,8 @@ def score(code, text, year):
         text,
         flags=re.I,
     ):
-        if len(sentence) > 1600:
-            continue
+        # OCR may omit punctuation for an entire paragraph. Preserve the
+        # subject, negations and period rather than dropping or slicing it.
         result = level(code, sentence, year)
         if result:
             cases.append(result)

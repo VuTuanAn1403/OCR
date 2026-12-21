@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
-import { api, fmt, type Props, type Doc } from "../../shared/api";
+import { useApi, fmt, type Props, type Doc } from "../../shared/api";
 import { Empty } from "../../shared/ui";
-export function Compare(p: Props & {initialVersion?:string}) {
+export function Compare(p: Props & { initialVersion?: string }) {
+  const { api } = useApi();
   const [version, set] = useState<string>(
     p.initialVersion || p.data.weights.at(-1)?.version || "provisional",
   );
@@ -24,7 +25,7 @@ export function Compare(p: Props & {initialVersion?:string}) {
     return () => {
       live = false;
     };
-  }, [version,p.data]);
+  }, [version, p.data]);
   return (
     <div className="panel padded stack">
       <h2>So sánh điểm đã duyệt</h2>

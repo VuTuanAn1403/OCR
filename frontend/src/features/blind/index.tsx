@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { api, fmt, localDownload, request, type Props } from "../../shared/api";
+import { useApi, fmt, type Props } from "../../shared/api";
 import { Empty, JsonFile } from "../../shared/ui";
 export function Blind(p: Props & { changed?: () => void }) {
+  const { api, localDownload, request } = useApi();
   const [id, I] = useState(p.docs[0]?.id),
     [rater, R] = useState(""),
     [busy, B] = useState(false),
@@ -78,7 +79,8 @@ export function Blind(p: Props & { changed?: () => void }) {
         <JsonFile
           title="Nhập phiếu đã chấm"
           load={async (form) => {
-            S(await api("/blind-packages/import?report_id=" + id, form));
+            await api("/blind-packages/import?report_id=" + id, form);
+            S(await api("/blind-packages/" + id));
             E("");
             p.notice("Đã nhập phiếu chấm độc lập");
           }}

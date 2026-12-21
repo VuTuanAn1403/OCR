@@ -1,11 +1,16 @@
-const {
-  test,
-  expect,
-} = require("../../frontend/node_modules/@playwright/test");
-const path = require("node:path");
+const { test, expect, sourceName, run, python } = require("./synthetic.cjs");
+const headers = {
+  "X-Client-Contract": "dti-1.5",
+  "X-DTI-Reviewer": "QA-REF",
+  "X-DTI-Client": "local",
+};
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("dti-user")) localStorage.setItem("dti-user", "QA-START");
+  });
+});
 const fs = require("node:fs");
-const shot = (name) => path.join(__dirname, "../../.tmp/mp-" + name + ".png");
-const run = "r2b02_v31_final";
+const shot = (name) => test.info().outputPath("mp-" + name + ".png");
 const reportLabel = (t) => t + " · Báo cáo thường niên 2020";
 async function open(page, company) {
   await page.goto("/");
@@ -21,7 +26,7 @@ async function open(page, company) {
   await expect(page.locator("#metaTicker")).toHaveText(company);
 }
 
-test("MP · kiểm tra nguồn, duyệt theo nhóm, kiểm định, thực thể và trang gốc", async ({
+test("[tabs] MP · kiểm tra nguồn, duyệt theo nhóm, kiểm định, thực thể và trang gốc", async ({
   page,
 }) => {
   const failures = [];
@@ -30,7 +35,7 @@ test("MP · kiểm tra nguồn, duyệt theo nhóm, kiểm định, thực thể
     if (r.status() >= 400 && r.url().includes("/api/"))
       failures.push(r.status() + " " + r.url());
   });
-  await open(page, "GEG");
+  await open(page, "AAA");
   const btn = (name) =>
     page.getByRole("button", { name, exact: typeof name === "string" });
   await expect(page.locator("#indicatorsTableBody .mp-field")).toHaveCount(18);
@@ -41,17 +46,32 @@ test("MP · kiểm tra nguồn, duyệt theo nhóm, kiểm định, thực thể
   await expect(
     modal.getByRole("button", { name: "Lưu 0 quyết định" }),
   ).toBeDisabled();
-  for (const k of ["ST2", "OP2"]) {
-    await modal.getByLabel("Chọn " + k, { exact: true }).check();
-    await modal.getByLabel("Lý do " + k).fill("Chỉ thử trên bản sao " + k);
+  const codes = ["ST2", "OP2"];
+  const reason = (code) => "Chỉ thử trên bản sao " + code;
+  const table = page.locator("#indicatorsTableBody");
+  // A repeated run shares AAA's decisions. Never overwrite or accept a partial pair.
+  const saved = (code) => "QA-MP · " + reason(code);
+  if (await table.getByText(saved("ST2"), { exact: true }).count()) {
+    for (const code of codes)
+      await expect(modal.getByLabel("Chọn " + code, { exact: true })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(modal).toBeHidden();
+  } else {
+    for (const code of codes) {
+      await modal.getByLabel("Chọn " + code, { exact: true }).check();
+      await modal.getByLabel("Lý do " + code).fill(reason(code));
+    }
+    await page.screenshot({ path: shot("batch") });
+    await btn("Lưu 2 quyết định").click();
+    await expect(page.getByText("Đã lưu 2 quyết định cho AAA")).toBeVisible();
   }
-  await page.screenshot({ path: shot("batch") });
-  await btn("Lưu 2 quyết định").click();
-  await expect(page.getByText("Đã lưu 2 quyết định cho GEG")).toBeVisible();
   await page.locator("#filterStatus").selectOption("done");
-  await expect(page.locator("#indicatorsTableBody")).toContainText(
-    "Chỉ thử trên bản sao ST2",
-  );
+  // Other tests can review unrelated indicators in the same report.
+  for (const code of codes)
+    await expect(
+      table.locator("tr").filter({ has: page.getByText(code, { exact: true }) })
+        .locator("p.rationale-text"),
+    ).toHaveText(saved(code));
   await btn(/^2\. Phân tích/).click();
   await expect(
     page.locator("#fieldReliabilityChart .field-rel-item"),
@@ -119,12 +139,12 @@ test("MP · kiểm tra nguồn, duyệt theo nhóm, kiểm định, thực thể
   await btn("Xóa bộ lọc").click();
   await page
     .locator("#reportSelector")
-    .selectOption({ label: reportLabel("SMC") });
-  await expect(page.locator(".mp-segments h3")).toContainText("SMC");
+    .selectOption({ label: reportLabel("BBB") });
+  await expect(page.locator(".mp-segments h3")).toContainText("BBB");
   await page.getByLabel("Lọc số trang").fill("48");
   await page.locator("#nerRelevanceFilter").selectOption("noise");
   await page.locator("#nerSearchInput").fill("hop dong thue tai chinh so");
-  await expect(rows).toContainText("C200339102");
+  await expect(rows).toContainText("SYNTH123");
   await page.locator("#nerRelevanceFilter").selectOption("candidate");
   await expect(page.locator("#segmentCount")).toContainText(
     "Không có phân đoạn",
@@ -142,7 +162,7 @@ test("MP · kiểm tra nguồn, duyệt theo nhóm, kiểm định, thực thể
   expect(failures).toEqual([]);
 });
 
-test("MP · tập tham chiếu thử, xem trước, chốt và tính lại trên cùng phiên bản", async ({
+test("[weights] MP · tập tham chiếu thử, xem trước, chốt và tính lại trên cùng phiên bản", async ({
   page,
   request,
 }) => {
@@ -151,7 +171,7 @@ test("MP · tập tham chiếu thử, xem trước, chốt và tính lại trên
   expect(new URL(res.url()).port).toBe("8071");
   const d = await res.json();
   const refs = d.documents.filter(
-    (r) => r.run === run && ["HDC", "ASM"].includes(r.company),
+    (r) => r.run === run && ["CCC", "DDD"].includes(r.company),
   );
   expect(refs).toHaveLength(2);
   for (let i = 0; i < 2; i++) {
@@ -167,18 +187,19 @@ test("MP · tập tham chiếu thử, xem trước, chốt và tính lại trên
     }));
     const saved = await request.post(
       "/api/v1/assessments/" + id + "/reviews/batch",
-      { headers: { "X-DTI-Client": "local" }, data: { reviews } },
+      { headers, data: { reviews } },
     );
     expect(saved.status()).toBe(200);
   }
-  await open(page, "HDC");
+  await open(page, "CCC");
   const btn = (name) =>
     page.getByRole("button", { name, exact: typeof name === "string" });
   await btn(/^4\. Khung/).click();
   const chart = page.locator("#weightsComparisonChart");
   await expect(chart.locator(".mp-weight")).toHaveCount(54);
   await expect(chart).toContainText("Chia đều");
-  for (const code of ["HDC", "ASM"])
+  await btn("Xem điểm các hồ sơ đủ quyền").click();
+  for (const code of ["CCC", "DDD"])
     await page.getByLabel(new RegExp(code + " · 2020 · " + run + "$")).check();
   await page.getByPlaceholder("Mã phiên bản mới").fill("QA_MP_01");
   await expect(btn("Chốt thử nghiệm")).toBeDisabled();
@@ -205,11 +226,11 @@ test("MP · tập tham chiếu thử, xem trước, chốt và tính lại trên
   await expect(selector).toHaveValue("provisional");
 });
 
-test("MP · dán và đọc tệp Markdown để xem thử CPU, không thêm hồ sơ", async ({
+test("[preview] MP · dán và đọc tệp Markdown để xem thử CPU, không thêm hồ sơ", async ({
   page,
   request,
 }) => {
-  await open(page, "GEG");
+  await open(page, "AAA");
   const before = await (await request.get("/api/v1/dashboard")).json();
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
@@ -246,19 +267,18 @@ test("MP · dán và đọc tệp Markdown để xem thử CPU, không thêm h�
   expect(after.runs.length).toBe(before.runs.length);
 });
 
-test("MP · tạo hai gói độc lập, nhập phiếu, phân xử và mở lại trên báo cáo thử GPU", async ({
+test("[blind] MP · tạo hai gói độc lập, nhập phiếu, phân xử và mở lại trên báo cáo tổng hợp", async ({
   page,
   request,
 }) => {
-  const list = await request.get("/api/v1/sources");
+  const list = await request.get("/api/v1/sources", {headers});
   expect(new URL(list.url()).port).toBe("8071");
   const batches = (await list.json()).filter((x) => x.kind === "analysis");
-  const source = batches.find((x) => x.name === "standalone01") ??
-    batches.find((x) => x.name === "smoke01");
-  test.skip(!source, "Cần lô thử GPU một trang trên máy tích hợp");
+  const source = batches.find((x) => x.name === sourceName);
+  expect(source).toBeDefined();
   const job = await (
     await request.post("/api/v1/jobs", {
-      headers: { "X-DTI-Client": "local" },
+      headers,
       data: {
         mode: "analyze",
         source: source.id,
@@ -269,7 +289,7 @@ test("MP · tạo hai gói độc lập, nhập phiếu, phân xử và mở l�
     })
   ).json();
   async function readJob() {
-    return (await request.get("/api/v1/jobs/" + job.id)).json();
+    return (await request.get("/api/v1/jobs/" + job.id, {headers})).json();
   }
   await expect
     .poll(async () => (await readJob()).state, { timeout: 30000 })
@@ -295,7 +315,7 @@ test("MP · tạo hai gói độc lập, nhập phiếu, phân xử và mở l�
     await page.getByRole("button", { name: "Tạo gói độc lập" }).click();
     const zipPath = await (await waiting).path();
     const html = require("node:child_process").execFileSync(
-      path.join(__dirname, "../../backend/.venv/Scripts/python.exe"),
+      python,
       [
         "-B",
         "-X",

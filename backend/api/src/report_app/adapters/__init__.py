@@ -7,10 +7,11 @@ import re
 import sqlite3
 import subprocess
 import threading
-from contextlib import closing
+import time
+from contextlib import closing, contextmanager
 from pathlib import Path
 
-from ..core import BASE, atomic, digest, dump, inside, read, sha
+from ..core import BASE, Cancelled, atomic, digest, dump, inside, read, sha
 
 
 class Bridge:
@@ -19,20 +20,51 @@ class Bridge:
         self.proc = None
         self.lock = threading.RLock()
 
-    def close(self):
+        self.local = threading.local()
+        self.timeout = getattr(s, "bridge_timeout", 120.0)
+        self.shutdown_timeout = getattr(s, "bridge_shutdown", 3.0)
+
+    @contextmanager
+    def cancellation(self, stop):
+        self.local.stop = stop
+        try:
+            yield
+        finally:
+            self.local.stop = None
+
+    def close(self, force=False):
         with self.lock:
-            if self.proc:
-                self.proc.stdin.close()
-                try:
-                    self.proc.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    self.proc.kill()
-                    self.proc.wait()
-                self.proc.stdout.close()
-                self.proc = None
+            child, self.proc = self.proc, None
+            if not child:
+                return
+            if force:
+                child.kill()
+            try:
+                child.stdin.close()
+            except OSError:
+                pass
+            try:
+                child.wait(timeout=self.shutdown_timeout)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait(timeout=self.shutdown_timeout)
+            finally:
+                child.stdout.close()
 
     def ask(self, op, **args):
-        with self.lock:
+        stop = getattr(self.local, "stop", None)
+        deadline = time.monotonic() + self.timeout
+
+        def check():
+            if stop and stop.is_set():
+                raise Cancelled()
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Quá hạn chờ cầu nối OCR")
+
+        while not self.lock.acquire(timeout=0.05):
+            check()
+        try:
+            check()
             if not self.proc or self.proc.poll() is not None:
                 with (self.s.logs / "api/bridge.log").open("a", encoding="utf-8") as logs:
                     self.proc = subprocess.Popen(
@@ -46,15 +78,37 @@ class Bridge:
                         env=self.s.ocr_env(),
                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                     )
-            self.proc.stdin.write(dump({"op": op, **args}) + "\n")
-            self.proc.stdin.flush()
-            line = self.proc.stdout.readline()
-            if not line:
-                raise RuntimeError("Cầu nối OCR đã dừng, xem bridge.log")
-            reply = json.loads(line)
-            if "error" in reply:
-                raise ValueError(reply["error"])
-            return reply["data"]
+            child = self.proc
+            done = threading.Event()
+            reply = []
+
+            def exchange():
+                try:
+                    child.stdin.write(dump({"op": op, **args}) + "\n")
+                    child.stdin.flush()
+                    reply.append(json.loads(child.stdout.readline()))
+                except Exception as exc:
+                    reply.append(exc)
+                finally:
+                    done.set()
+
+            reader = threading.Thread(target=exchange, daemon=True)
+            reader.start()
+            try:
+                while not done.wait(0.05):
+                    check()
+                check()
+                if not isinstance(reply[0], dict):
+                    raise RuntimeError("Cầu nối OCR đã dừng, xem bridge.log")
+            except BaseException:
+                self.close(force=True)
+                reader.join(self.shutdown_timeout)
+                raise
+            if "error" in reply[0]:
+                raise ValueError(reply[0]["error"])
+            return reply[0]["data"]
+        finally:
+            self.lock.release()
 
     def discover(self, path):
         path = Path(path).resolve()

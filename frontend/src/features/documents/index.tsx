@@ -1,18 +1,26 @@
 import { useState } from "react";
 import { ChevronRight, Search, ArrowUpRight } from "lucide-react";
-import { Badge, DocName, Empty } from "../../shared/ui";
-import { fmt, type Props } from "../../shared/api";
-export function DocTable(p: Props & { compact?: boolean }) {
+import { Badge, DocName, Empty, RevealScores } from "../../shared/ui";
+import { fmt, hasSummary, type ListedDoc, type Props } from "../../shared/api";
+export function DocTable(
+  p: Props & {
+    compact?: boolean;
+    listing?: ListedDoc[];
+    select?: (id: string) => void;
+  },
+) {
   const [q, setQ] = useState(""),
     [year, setYear] = useState(""),
     [status, setStatus] = useState("");
-  const docs = p.docs.filter(
+  const listing = p.listing ?? p.docs;
+  const docs = listing.filter(
     (d) =>
       (!year || String(d.year) === year) &&
       (!status ||
-        (status === "done"
-          ? d.reviewed.valid === 18
-          : d.reviewed.valid < 18)) &&
+        (hasSummary(d) &&
+          (status === "done"
+            ? d.reviewed.valid === 18
+            : d.reviewed.valid < 18))) &&
       d.company.toLowerCase().includes(q.toLowerCase()),
   );
   return (
@@ -40,7 +48,7 @@ export function DocTable(p: Props & { compact?: boolean }) {
                 onChange={(e) => setYear(e.target.value)}
               >
                 <option value="">Tất cả năm</option>
-                {[...new Set(p.docs.map((d) => d.year))].map((y) => (
+                {[...new Set(listing.map((d) => d.year))].map((y) => (
                   <option key={y}>{y}</option>
                 ))}
               </select>
@@ -62,6 +70,7 @@ export function DocTable(p: Props & { compact?: boolean }) {
           )}
         </div>
       </div>
+      {!p.compact && <RevealScores showScores={p.showScores} user={p.user} />}
       <div className="scroll">
         <table>
           <thead>
@@ -78,23 +87,35 @@ export function DocTable(p: Props & { compact?: boolean }) {
           </thead>
           <tbody>
             {docs.slice(0, p.compact ? 6 : undefined).map((d) => (
-              <tr className="click" key={d.id} onClick={() => p.open(d)}>
+              <tr
+                className="click"
+                key={d.id}
+                onClick={() =>
+                  p.select ? p.select(d.id) : hasSummary(d) && p.open(d)
+                }
+              >
                 <td>
                   <DocName d={d} />
                 </td>
                 <td>{d.year}</td>
-                <td>{d.pages}</td>
-                <td>{d.hits}</td>
-                <td className="numeric">{fmt(d.machine.total)}</td>
-                <td>
-                  <div className="row">
-                    <progress max="18" value={d.reviewed.valid} />
-                    {d.reviewed.valid}/18
-                  </div>
-                </td>
-                <td>
-                  <Badge doc={d} />
-                </td>
+                {hasSummary(d) ? (
+                  <>
+                    <td>{d.pages}</td>
+                    <td>{d.hits}</td>
+                    <td className="numeric">{fmt(d.machine.total)}</td>
+                    <td>
+                      <div className="row">
+                        <progress max="18" value={d.reviewed.valid} />
+                        {d.reviewed.valid}/18
+                      </div>
+                    </td>
+                    <td>
+                      <Badge doc={d} />
+                    </td>
+                  </>
+                ) : (
+                  <td colSpan={5}>Chưa hiển thị điểm cho người xem này</td>
+                )}
                 <td>
                   <button
                     aria-label={"Mở " + d.company}

@@ -9,6 +9,7 @@ backend/data/
 backend/.uv-cache/
 frontend/node_modules/
 frontend/dist/
+frontend/dist-cpu/
 frontend/test-results/
 frontend/playwright-report/
 *.log

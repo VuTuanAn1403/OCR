@@ -9,7 +9,7 @@ from report_app.services import App
 def test_isolated_data_layout(tmp_path):
     root = tmp_path / "Có dấu và khoảng trắng"
     s = Settings(isolated=True, DATA_ROOT=root)
-    App(s)
+    App(s).close()
     assert s.db.is_file()
     assert s.sources == [s.raw] and s.pdf_roots == [s.pdf]
     for p in (s.pdf, s.raw, s.runs, s.db, s.logs, s.cache, s.weights, s.evidence, s.blind, s.exports):
@@ -46,7 +46,6 @@ def test_cropped_page_rotation_and_view_identity(tmp_path):
     if not local.python.exists() or not (local.ocr / "requirements/v63").is_dir():
         pytest.skip("Cần worker OCR CPU cục bộ")
     s = Settings(isolated=True, DATA_ROOT=tmp_path, OCR_REPO_ROOT=local.ocr, OCR_CPU_PYTHON=local.python)
-    app = App(s)
     path = Path(s.pdf) / "Mẫu kiểm tra.pdf"
     with pymupdf.open() as doc:
         page = doc.new_page(width=300, height=400)
@@ -61,6 +60,7 @@ def test_cropped_page_rotation_and_view_identity(tmp_path):
         coordinate_space="pdf_points_top_left_rotated",
         transforms=[dict(op="rotate", degrees=90)],
     )
+    app = App(s)
     try:
         png, aligned = app.images.render(info, path, geometry, dpi=72)
         assert aligned
@@ -71,4 +71,4 @@ def test_cropped_page_rotation_and_view_identity(tmp_path):
         with pytest.raises(ValueError, match="Không khớp tọa độ"):
             app.images.render(info, path, dict(geometry, width=100), bbox=[0, 0, 40, 40])
     finally:
-        app.images.close()
+        app.close()

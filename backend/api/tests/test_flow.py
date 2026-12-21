@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import zipfile
+from contextlib import closing
 
 import pytest
 from dti_engine.contracts import AHP, IND, RUBRIC
@@ -81,9 +82,16 @@ def decision(**data):
 def test_http_validation_and_conflicts(app):
     rid = app.rids[0]
     link = f"/api/v1/assessments/{rid}"
-    with TestClient(create_app(app.s)) as c:
+    with TestClient(
+        create_app(service=app), headers={"X-Client-Contract": "dti-1.5", "X-DTI-Reviewer": "r1"}
+    ) as c:
         assert c.get("/api/v1/dashboard").status_code == 200
-        assert c.get(link + "?reviewer=abc").json()["scores"]["IN2"]["score"] == 2
+        assert (
+            c.get(link + "?reviewer=abc", headers={"X-DTI-Reviewer": "abc"}).json()["scores"]["IN2"][
+                "score"
+            ]
+            == 2
+        )
         assert c.get(link + "/search?q=van%20hanh").json()[0]["sources"] == ["ocr-1"]
         assert c.get(f"/api/v1/documents/{rid}/pages/2/text").status_code == 400
 
@@ -162,6 +170,10 @@ def test_export_history_and_reuse(app):
     assert not app.detail(new)["decisions"]
     assert exports.import_reviews(app, new, events)["imported"] == 3
     assert exports.import_reviews(app, new, events)["skipped"] == 3
+    with pytest.raises(Conflict):
+        exports.import_reviews(app, new, [dict(events[0], reason="altered")])
+    forwarded = dict(events[0], event="another-export", origin=events[0]["event"])
+    assert exports.import_reviews(app, new, [forwarded]) == {"imported": 0, "skipped": 1}
     assert app.detail(new)["decisions"]["IN2"]["score"] == 1
     path("dti_summary.json").write_text("{}")
     with pytest.raises(Conflict):
@@ -171,18 +183,21 @@ def test_export_history_and_reuse(app):
 def test_cli_shares_review_and_weight_services(app, tmp_path, monkeypatch, capsys):
     from report_app import cli
 
+    app.close()
     monkeypatch.setattr(cli, "Settings", lambda: app.s)
 
     def invoke(*args):
         capsys.readouterr()
-        assert cli.main(list(args)) == 0
+        assert cli.main(["--client-contract", "dti-1.5", *args]) == 0
         return json.loads(capsys.readouterr().out)
 
     a, b = app.rids
     assert {row["id"] for row in invoke("documents")} == {a, b}
     assert invoke("assessment", "--id", a, "--reviewer", "r1")["scores"]["IN2"]["score"] == 2
-    assert invoke("search", "--id", a, "--query", "van hanh")[0]["sources"] == ["ocr-1"]
-    assert invoke("blind-status", "--id", a)["count"] == 0
+    assert invoke("search", "--reviewer", "r1", "--id", a, "--query", "van hanh")[0]["sources"] == [
+        "ocr-1"
+    ]
+    assert invoke("blind-status", "--reviewer", "r1", "--id", a)["count"] == 0
     assert invoke("validate", "--id", a, "--reviewer", "r1")["metrics"]["n"] == 0
     file = tmp_path / "decision.json"
     file.write_text(json.dumps(decision()), encoding="utf8")
@@ -195,7 +210,7 @@ def test_cli_shares_review_and_weight_services(app, tmp_path, monkeypatch, capsy
         file.write_text(json.dumps({"reviews": rows}), encoding="utf8")
         assert invoke("review", "--id", rid, "--file", str(file))["saved"] == 18
     ids = ("--id", a, "--id", b)
-    preview = invoke("weights-preview", *ids)
+    preview = invoke("weights-preview", "--reviewer", "r1", *ids)
     frozen = invoke(
         "weights-freeze",
         *ids,
@@ -207,11 +222,13 @@ def test_cli_shares_review_and_weight_services(app, tmp_path, monkeypatch, capsy
         preview["preview_id"],
     )
     assert frozen["state"] == "FROZEN_PILOT"
-    assert app.lookup_weight("demo")["w"] == frozen["w"]
-    assert len(invoke("compare", "--version", "demo")) == 2
+    with closing(App(app.s)) as reopened:
+        assert reopened.lookup_weight("demo")["w"] == frozen["w"]
+    assert len(invoke("compare", "--reviewer", "r1", "--version", "demo")) == 2
 
 
 def test_cli_redirected_json_is_utf8_on_legacy_codepage(app):
+    app.close()
     env = dict(
         os.environ, PYTHONIOENCODING="cp1252", DATA_ROOT=str(app.s.data), DATABASE_PATH=str(app.s.db)
     )
@@ -221,6 +238,8 @@ def test_cli_redirected_json_is_utf8_on_legacy_codepage(app):
             "-B",
             "-m",
             "report_app.cli",
+            "--client-contract",
+            "dti-1.5",
             "assessment",
             "--id",
             app.rids[0],
@@ -246,7 +265,9 @@ def test_job_can_be_found_beyond_recent_list(app):
             "insert into jobs values(?,?,?,?,?,?,?)",
             [(f"job{i}", request, "SUCCEEDED", "ok", f"{i:03d}", f"{i:03d}", None) for i in range(81)],
         )
-    with TestClient(create_app(app.s)) as c:
+    with TestClient(
+        create_app(service=app), headers={"X-Client-Contract": "dti-1.5", "X-DTI-Reviewer": "r1"}
+    ) as c:
         assert "job0" not in {j["id"] for j in c.get("/api/v1/jobs").json()}
         assert c.get("/api/v1/jobs/job0").json()["id"] == "job0"
         assert c.get("/api/v1/jobs/missing").status_code == 404
@@ -340,14 +361,6 @@ def test_partial_and_persistent_paths(app, tmp_path, monkeypatch):
         app.register([pdf])
     app.register_roots([folder])
     app.register([pdf])
-    a = App(Settings(isolated=True, DATA_ROOT=app.s.data))
-    try:
-        info = {"original": str(tmp_path / "missing.pdf"), "sha": sha(pdf)}
-        assert a.find_pdf(info) == pdf
-        pdf.write_bytes(b"%PDF-different")
-        assert a.find_pdf(info) is None
-    finally:
-        a.close()
     old = app.bridge.verify
 
     def partial(r, roots):
@@ -359,13 +372,21 @@ def test_partial_and_persistent_paths(app, tmp_path, monkeypatch):
     res = app.analyze([app.s.raw], "partial")
     assert res["errors"][0]["source"] == "A" and len(res["ids"]) == 1
     assert app.detail(res["ids"][0])["company"] == "B"
+    app.close()
+    with closing(App(Settings(isolated=True, DATA_ROOT=app.s.data))) as reopened:
+        info = {"original": str(tmp_path / "missing.pdf"), "sha": sha(pdf)}
+        assert reopened.find_pdf(info) == pdf
+        pdf.write_bytes(b"%PDF-different")
+        assert reopened.find_pdf(info) is None
 
 
 def test_mp_batch_is_atomic_and_preserves_existing(app):
     rid = app.rids[0]
     a = decision(code="IN2")
     b = decision(code="ST1", score=0, evidence=[], coverage_checked=True)
-    with TestClient(create_app(app.s)) as c:
+    with TestClient(
+        create_app(service=app), headers={"X-Client-Contract": "dti-1.5", "X-DTI-Reviewer": "r1"}
+    ) as c:
         c.headers["x-dti-client"] = "local"
 
         def save(items):
@@ -394,9 +415,13 @@ def test_mp_segments_entities_and_access(app, monkeypatch):
     rid = app.rids[0]
     link = "/api/v1/assessments/" + rid + "/"
     blind.package(app, rid, "cg77")
-    with TestClient(create_app(app.s)) as c:
+    with TestClient(
+        create_app(service=app), headers={"X-Client-Contract": "dti-1.5", "X-DTI-Reviewer": "r1"}
+    ) as c:
+        c.headers["X-DTI-Reviewer"] = "cg77"
         for url in ["validation", "segments", "verification"]:
             assert c.get(link + url + "?reviewer=CG77").status_code == 409
+        c.headers["X-DTI-Reviewer"] = "mp"
         q = link + "segments?reviewer=mp"
         data = c.get(q + "&q=van%20hanh&code=IN2&entity=TECH_SYS&group=candidate&page=1").json()
         assert data["total"] == 1 and data["items"][0]["id"] == "p"
@@ -464,10 +489,13 @@ def test_mp_validation_independent_only_and_reopen(app):
         blind.adjudicate(app, rid, values, "independent")
         with pytest.raises(Conflict):
             blind.adjudicate(app, rid, values, "independent")
-    with TestClient(create_app(app.s)) as c:
+    app.close()
+    with TestClient(
+        create_app(app.s), headers={"X-Client-Contract": "dti-1.5", "X-DTI-Reviewer": "independent"}
+    ) as c:
         result = c.get("/api/v1/blind-packages/" + rid).json()
         assert result["adjudicated"]["reviewer"] == "independent"
-        v = c.get("/api/v1/assessments/" + rid + "/validation?reviewer=test").json()
+        v = c.get("/api/v1/assessments/" + rid + "/validation?reviewer=independent").json()
         assert v["gold"] == 2 and v["complete"] == 1 and v["ranked"] == 1
         assert v["metrics"]["n"] == 35 and v["metrics"]["missing"] == 1
         assert v["metrics"]["mae"] == pytest.approx(16 / 35)
@@ -514,7 +542,9 @@ def test_mp_stale_preview_and_metadata(app):
 
 def test_mp_text_is_ephemeral(app):
     before = app.list()
-    with TestClient(create_app(app.s)) as c:
+    with TestClient(
+        create_app(service=app), headers={"X-Client-Contract": "dti-1.5", "X-DTI-Reviewer": "r1"}
+    ) as c:
         c.headers["x-dti-client"] = "local"
         url = "/api/v1/documents/preview-text"
         data = {

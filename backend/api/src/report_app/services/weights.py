@@ -14,7 +14,10 @@ def compare(app, version):
     result = []
     with connection(app.s) as db:
         for item in many(db, "select distinct report as id from reviews"):
-            r = report(db, item["id"])
+            try:
+                r = report(db, item["id"])
+            except Conflict:
+                continue
             if r["payload"]["rubric"] != weights["rubric"]:
                 continue
             approved = decisions(db, r["id"])
@@ -81,8 +84,8 @@ def preview(app, ids, survey=False):
             if r["sha"] in hashes or pair in names:
                 raise ValueError("Trùng PDF hoặc mã và năm")
             if db.execute(
-                "select 1 from blind where report in (select id from reports where company=?)",
-                (r["company"],),
+                "select 1 from blind where report in (select id from reports where company=? OR sha=?)",
+                (r["company"], r["sha"]),
             ).fetchone():
                 raise ValueError("Doanh nghiệp trong tập chấm độc lập")
             hashes.add(r["sha"])
@@ -130,8 +133,8 @@ def freeze(app, ids, version, reviewer, survey=False, preview_id=None):
             raise Conflict("Phiếu khảo sát đã thay đổi. Hãy xem trước lại")
         for r in w["refs"]:
             if db.execute(
-                "select 1 from blind join reports on reports.id=blind.report where reports.company=?",
-                (r["company"],),
+                "select 1 from blind join reports on reports.id=blind.report where reports.company=? OR reports.sha=?",
+                (r["company"], r["sha"]),
             ).fetchone():
                 raise Conflict("Doanh nghiệp đã được phân công chấm độc lập")
             if (

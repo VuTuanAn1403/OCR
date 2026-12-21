@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, fmt, localDownload, type Props } from "../../shared/api";
+import { useApi, fmt, type Props } from "../../shared/api";
 
 type Result = {
   machine: { total: number | null };
@@ -16,6 +16,7 @@ type Result = {
 };
 
 export function TextPreview(p: Props) {
+  const { api, localDownload } = useApi();
   const [text, write] = useState(""),
     [year, change] = useState(""),
     [sector, setSector] = useState("UNKNOWN"),

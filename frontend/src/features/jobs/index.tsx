@@ -1,10 +1,12 @@
-import { useState, useEffect } from "react";
+import type { components } from "../../shared/api/phase2";
+import { useState, useEffect, useRef } from "react";
 import { UploadCloud, FileText, ScanText, RefreshCw } from "lucide-react";
-import { api, when, type Props } from "../../shared/api";
+import { cpuDemo, phase2, useApi, when, type Props } from "../../shared/api";
 import { TextPreview } from "./preview";
 import { Modal, Empty } from "../../shared/ui";
 
 export function NewJob(p: Props & { close: () => void }) {
+  const { api } = useApi();
   const [type, T] = useState("analysis"),
     [sources, S] = useState<any[]>([]),
     [selected, sel] = useState(""),
@@ -24,6 +26,8 @@ export function NewJob(p: Props & { close: () => void }) {
     load().catch((e) => E(e.message));
   }, []);
   const pdf = type === "pdf";
+  const lab = p.data.runtime?.workspace === "lab";
+  const cpuOnly = cpuDemo && !p.data.runtime?.gpu;
   const list = sources.filter((x) => x.kind === type);
   const choice = selected || list[0]?.id;
   async function upload(file: File) {
@@ -35,6 +39,8 @@ export function NewJob(p: Props & { close: () => void }) {
       const res = await api("/documents/upload", form);
       await load();
       sel(res.id);
+      if (cpuOnly)
+        p.notice("Đã đăng ký PDF. Chọn Dùng kết quả OCR để phân tích lô.");
     } catch (e) {
       E((e as Error).message);
     } finally {
@@ -45,7 +51,7 @@ export function NewJob(p: Props & { close: () => void }) {
     setBusy(true);
     E("");
     try {
-      await api("/jobs", {
+      const job = await api<{ id: string }>("/jobs", {
         mode: pdf ? (both ? "pipeline" : "ocr") : "analyze",
         source: choice,
         version,
@@ -61,7 +67,7 @@ export function NewJob(p: Props & { close: () => void }) {
           : {}),
       });
       p.close();
-      p.go("jobs");
+      p.go(phase2 ? "jobs/" + job.id : "jobs");
     } catch (e) {
       E((e as Error).message);
     } finally {
@@ -70,6 +76,21 @@ export function NewJob(p: Props & { close: () => void }) {
   }
   return (
     <Modal title="Phân tích mới" close={p.close}>
+      {lab && (
+        <p className="callout">
+          Kho thử V8 · Đặt lô đã công bố trong ocr/runs và PDF tương ứng trong
+          inputs.{" "}
+          {cpuOnly
+            ? "Chế độ CPU cho phép đăng ký PDF và phân tích nguồn cũ. Nhận dạng mới cần GPU và model đã kiểm tra."
+            : "Đã kiểm tra GPU và model."}
+        </p>
+      )}
+      {cpuDemo && !lab && (
+        <p className="callout">
+          Kho tổng hợp đang chạy trên CPU. Có thể phân tích nguồn mẫu và duyệt
+          điểm. Nhận dạng PDF mới cần GPU và model OCR.
+        </p>
+      )}
       <div className="switch mp-source-mode">
         <button
           className={type === "analysis" ? "active" : ""}
@@ -82,6 +103,7 @@ export function NewJob(p: Props & { close: () => void }) {
           Dùng kết quả OCR
         </button>
         <button
+          disabled={cpuDemo && !lab}
           className={pdf ? "active" : ""}
           onClick={() => {
             T("pdf");
@@ -89,7 +111,7 @@ export function NewJob(p: Props & { close: () => void }) {
           }}
         >
           <ScanText />
-          Nhận dạng PDF mới
+          {cpuOnly && lab ? "Đăng ký PDF" : "Nhận dạng PDF mới"}
         </button>
         <button
           className={type === "text" ? "active" : ""}
@@ -198,7 +220,12 @@ export function NewJob(p: Props & { close: () => void }) {
               )}
             </details>
           )}
-          {pdf ? (
+          {pdf && cpuOnly ? (
+            <small>
+              Đăng ký PDF để đối chiếu trang theo mã băm. Chọn Dùng kết quả OCR
+              để phân tích lô.
+            </small>
+          ) : pdf ? (
             <small>
               OCR dùng GPU và tạo một lượt mới. Nhập cả mã và năm nếu tên không
               theo mẫu MA_Baocaothuongnien_2024.pdf.
@@ -227,13 +254,20 @@ export function NewJob(p: Props & { close: () => void }) {
           <button
             disabled={
               busy ||
+              (cpuOnly && pdf) ||
               !choice ||
               ((!pdf || both) && industry !== "UNKNOWN" && !origin.trim())
             }
             className="primary"
             onClick={submit}
           >
-            {busy ? "Đang xử lý…" : pdf ? "Bắt đầu OCR" : "Bắt đầu phân tích"}
+            {busy
+              ? "Đang xử lý…"
+              : pdf
+                ? cpuOnly
+                  ? "Chưa bật GPU"
+                  : "Bắt đầu OCR"
+                : "Bắt đầu phân tích"}
           </button>
         </>
       )}
@@ -241,32 +275,74 @@ export function NewJob(p: Props & { close: () => void }) {
   );
 }
 
-export function Jobs(p: Props) {
-  const [items, set] = useState<any[]>([]);
+type JobView = components["schemas"]["JobView"] & {
+  created: string;
+  result: {
+    run?: string;
+    ids?: string[];
+    ocr?: string;
+    errors?: { source: string; error: string }[];
+  } | null;
+};
+const running = (job: JobView) =>
+  job.state === "QUEUED" || job.state === "RUNNING";
+
+export function Jobs(p: Props & { jobId?: string }) {
+  const { api } = useApi();
+  const [items, set] = useState<JobView[]>([]);
+  const [failure, fail] = useState("");
+  const latest = useRef(p);
+  latest.current = p;
   useEffect(() => {
     let live = true;
-    let active = false;
+    let timer: number | undefined;
+    let previous: Map<string, string> | undefined;
     async function load() {
       try {
-        const list = await api("/jobs");
+        const list = await api<JobView[]>("/jobs");
         if (!live) return;
+        if (phase2 && p.jobId && /^[a-zA-Z0-9_-]{1,80}$/.test(p.jobId)) {
+          const index = list.findIndex((j) => j.id === p.jobId);
+          if (index >= 0) list.unshift(...list.splice(index, 1));
+          else {
+            try {
+              list.unshift(await api<JobView>("/jobs/" + p.jobId));
+            } catch (error) {
+              if (!live) return;
+              if ((error as { status?: number }).status !== 404) throw error;
+              latest.current.notice(
+                "Không tìm thấy tác vụ đã chọn trong phiên này.",
+              );
+              latest.current.go("jobs");
+            }
+          }
+        }
+        if (!live) return;
+        fail("");
         set(list);
-        const busy = list.some((x: any) =>
-          ["QUEUED", "RUNNING"].includes(x.state),
+        // A fast retry may already be terminal when first seen. A different
+        // job can still be running, so track transitions per ID.
+        const finished = list.some(
+          (j) =>
+            !running(j) &&
+            (previous
+              ? previous.get(j.id) !== j.state
+              : phase2 || j.id === p.jobId),
         );
-        if (active && !busy) await p.refresh();
-        active = busy;
+        if (finished) await latest.current.refresh();
+        previous = new Map(list.map((j) => [j.id, j.state]));
       } catch (e) {
-        if (live) p.notice((e as Error).message);
+        if (live) fail((e as Error).message);
+      } finally {
+        if (live) timer = window.setTimeout(load, 2200);
       }
     }
-    load();
-    const i = setInterval(load, 2200);
+    void load();
     return () => {
       live = false;
-      clearInterval(i);
+      clearTimeout(timer);
     };
-  }, []);
+  }, [api, p.jobId]);
   const names: Record<string, string> = {
     QUEUED: "Đang chờ",
     RUNNING: "Đang chạy",
@@ -277,7 +353,12 @@ export function Jobs(p: Props) {
   };
   return (
     <div className="stack">
-      {!items.length && (
+      {failure && (
+        <p className="error" role="alert">
+          {failure}
+        </p>
+      )}
+      {!items.length && !failure && (
         <Empty>Chưa có tác vụ trên web. Chọn “Phân tích mới” để bắt đầu.</Empty>
       )}
       {items.map((j) => (
@@ -301,16 +382,32 @@ export function Jobs(p: Props) {
                 : "Phân tích DTI"}
           </p>
           <p>{j.detail}</p>
-          {j.result?.errors?.map((e: any, i: number) => (
-            <p key={i} className="error">
-              {e.source} · {e.error}
+          {phase2 && ["RUNNING", "QUEUED"].includes(j.state) && (
+            <p className="caption">
+              {
+                (
+                  {
+                    queued: "Đang xếp hàng",
+                    checking: "Kiểm tra đầu vào",
+                    ocr: "Nhận dạng PDF",
+                    dti: "Phân tích DTI",
+                  } as Record<string, string>
+                )[j.stage]
+              }{" "}
+              · {j.items?.length ?? 0} nguồn
             </p>
-          ))}
-          {!!j.result?.ids?.length && j.mode !== "ocr" && (
+          )}
+          {!phase2 &&
+            j.result?.errors?.map((e, i) => (
+              <p key={i} className="error">
+                {e.source} · {e.error}
+              </p>
+            ))}
+          {!!j.result?.ids?.length && !!j.result.run && j.mode !== "ocr" && (
             <button
               onClick={async () => {
                 await p.refresh();
-                p.selectRun(j.result.run);
+                p.selectRun(j.result!.run!);
               }}
             >
               Mở báo cáo
@@ -319,19 +416,77 @@ export function Jobs(p: Props) {
           {["RUNNING", "QUEUED"].includes(j.state) ? (
             <button
               onClick={() =>
-                api("/jobs/" + j.id + "/cancel", {}).catch((e) =>
-                  p.notice(e.message),
-                )
+                api("/jobs/" + j.id + "/cancel", {})
+                  .then(() =>
+                    p.notice("Đã nhận yêu cầu hủy. Hãy chờ trạng thái cuối."),
+                  )
+                  .catch((e) => p.notice(e.message))
               }
             >
               Hủy tác vụ
             </button>
+          ) : phase2 ? (
+            j.items.map((item) => (
+              <div key={item.source}>
+                {item.source} ·{" "}
+                {item.report_id
+                  ? "Đã có hồ sơ"
+                  : item.published
+                    ? "Đã công bố OCR"
+                    : "Chưa xác minh OCR"}
+                {item.error && <p className="error">{item.error}</p>}
+                {item.report_id && item.run && item.state === "SUCCEEDED" && (
+                  <button
+                    onClick={async () => {
+                      const route = location.hash;
+                      if (!cpuDemo) await p.refresh();
+                      if (route === location.hash)
+                        p.go("dashboard/" + item.report_id);
+                    }}
+                  >
+                    Mở hồ sơ {item.source}
+                  </button>
+                )}
+                {item.retry === "ocr" && cpuDemo && !p.data.runtime?.gpu ? (
+                  <span> · Cần bật GPU để nhận dạng lại</span>
+                ) : (
+                  item.retry && (
+                    <button
+                      onClick={async (event) => {
+                        const button = event.currentTarget;
+                        button.disabled = true;
+                        try {
+                          const next = await api<{ id: string }>(
+                            "/jobs/" +
+                              j.id +
+                              "/retry?source=" +
+                              encodeURIComponent(item.source),
+                            {},
+                          );
+                          p.go("jobs/" + next.id);
+                          p.notice("Đã nhận yêu cầu cho " + item.source);
+                        } catch (e) {
+                          p.notice((e as Error).message);
+                        } finally {
+                          button.disabled = false;
+                        }
+                      }}
+                    >
+                      <RefreshCw />
+                      {item.retry === "analyze"
+                        ? "Phân tích trên CPU"
+                        : "Chạy lại OCR cho PDF này"}
+                    </button>
+                  )
+                )}
+              </div>
+            ))
           ) : j.state !== "SUCCEEDED" ? (
             <button
               onClick={() =>
-                api("/jobs/" + j.id + "/retry", {}).catch((e) =>
-                  p.notice(e.message),
-                )
+                api<{ id: string }>("/jobs/" + j.id + "/retry", {})
+                  .then((next) => p.go("jobs/" + next.id))
+                  .catch((e) => p.notice(e.message))
               }
             >
               <RefreshCw />

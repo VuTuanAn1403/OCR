@@ -1,5 +1,7 @@
 # Thiết kế V3.1 · OCR V8 và DTI_AR trong cùng sản phẩm
 
+**21/12/2026 · Chốt QA1.1 và đóng băng chức năng V3.1.** Không mở lại đợt rà soát toàn bộ. Lỗi nhỏ chuyển sang [V3.2](architecture/V3_2_BACKLOG.md). M.4 giữ nguyên `staged`, `activated=false`, chưa chuyển dịch vụ.
+
 **Bản thiết kế để triển khai trên máy cục bộ.** Người dùng nhập báo cáo thường niên hoặc chọn kết quả OCR cũ, đối chiếu dẫn chứng trên trang gốc và duyệt từng chỉ báo. Điểm phản ánh thông tin được công bố trong báo cáo. Không dùng để chứng nhận mức chuyển đổi số chính thức của doanh nghiệp.
 
 Thiết kế tiếp thu [phản biện V3](../backend/ocr/docs/development/dti/PHAN_BIEN_DTI_V3.md), [kế hoạch](../backend/ocr/docs/development/dti/KE_HOACH_TICH_HOP_DTI_V3.md), [phương pháp](../backend/ocr/docs/development/dti/PHUONG_PHAP_DTI_AR_V3.md) và [bảng đối chiếu](../backend/ocr/docs/development/dti/DOI_CHIEU_18_25_V3.md). Đây là yêu cầu và tiêu chuẩn kiểm tra. [Hướng dẫn sử dụng](../README.md), [thang điểm](THANG_DIEM_18_V3_1.md) và [biên bản kiểm thử](KIEM_THU_V3_1.md) ghi nhận hành vi và phạm vi đã kiểm chứng.

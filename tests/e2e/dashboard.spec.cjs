@@ -1,11 +1,10 @@
-const {
-  test,
-  expect,
-} = require("../../frontend/node_modules/@playwright/test");
+const { test, expect, sourceName, run } = require("./synthetic.cjs");
 const path = require("node:path");
 const fs = require("node:fs");
-const tmp = (p) => path.join(__dirname, "../../.tmp", p);
-test("Sơ đồ kiến trúc V3.1 dùng cú pháp Mermaid hợp lệ", async ({ page }) => {
+const tmp = (p) => test.info().outputPath(p);
+test("[diagram] Sơ đồ kiến trúc V3.1 dùng cú pháp Mermaid hợp lệ", async ({
+  page,
+}) => {
   const md = fs.readFileSync(
     path.join(__dirname, "../../docs/THIET_KE_HE_THONG_V3_1.md"),
     "utf8",
@@ -30,7 +29,115 @@ test("Sơ đồ kiến trúc V3.1 dùng cú pháp Mermaid hợp lệ", async ({ 
   expect(result).toBeTruthy();
   await page.screenshot({ path: tmp("architecture.png"), fullPage: true });
 });
-test("MP Transformation · 4 tab, 18 nhãn, trang gốc, quyết định và tệp xuất", async ({
+test("[F2] Liên kết duyệt và lịch sử thiếu hoặc sai ID không được mở hồ sơ thay thế", async ({
+  baseURL,
+  page,
+  request,
+}) => {
+  const missing = "khong-ton-tai";
+  const { documents } = await (await request.get("/api/v1/dashboard")).json();
+  expect(documents.some((d) => d.id === missing)).toBe(false);
+  const control = documents.find((d) => d.run === run && d.company === "BBB");
+  const replacement = documents.find(
+    (d) => d.run === run && d.company === "AAA",
+  );
+  expect(control.id).not.toBe(replacement.id);
+  const reviewer = "QA-F2";
+  await page.addInitScript(
+    (name) => localStorage.setItem("dti-user", name),
+    reviewer,
+  );
+  const errors = [];
+  const posts = [];
+  const assessments = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("request", (r) => {
+    if (r.method() === "POST") posts.push(r.url());
+    // Count attempts, including aborted requests and nested verification calls.
+    const url = new URL(r.url());
+    if (
+      r.method() === "GET" &&
+      /^\/api\/v1\/assessments(\/|$)/.test(url.pathname)
+    )
+      assessments.push(url.pathname + url.search);
+  });
+  page.on("response", (r) => {
+    if (!new URL(r.url()).pathname.startsWith("/api/")) return;
+    if (r.status() >= 400) errors.push(r.status() + " " + r.url());
+  });
+  const dialog = page.getByRole("dialog");
+  const alert = page.getByRole("alert");
+  const back = page.getByRole("button", { name: "Về tổng quan", exact: true });
+  const selected = () =>
+    page.evaluate(() => localStorage.getItem("mp-document"));
+  async function exposure() {
+    const response = await request.get("/__gd0__/exposure", {
+      params: { reviewer },
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(200);
+    return (await response.json()).companies;
+  }
+
+  // A valid direct link must prevail over the dashboard default.
+  expect(await exposure()).toEqual([]);
+  await page.goto("/#review/" + control.id + "/IN2/dashboard/");
+  await expect(dialog.locator(".overviewbar h2")).toHaveText("BBB · 2020");
+  await expect(dialog.locator(".codes button.active b")).toHaveText("IN2");
+  expect(await selected()).toBe(control.id);
+  const details = assessments.filter((url) =>
+    /^\/api\/v1\/assessments\/[^/?]+(\?|$)/.test(url),
+  );
+  expect(details).toEqual([
+    "/api/v1/assessments/" + control.id + "?reviewer=" + reviewer,
+  ]);
+  expect(await exposure()).toEqual(["BBB"]);
+
+  async function expectBlocked(hash) {
+    await expect(alert).toBeVisible();
+    await expect(alert).toContainText("Không thể mở hồ sơ");
+    await expect(back).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator("#metaTicker")).toHaveCount(0);
+    expect(page.url()).toBe(baseURL + "/" + hash);
+    expect(await selected()).toBe(control.id);
+    expect(await exposure()).toEqual(["BBB"]);
+    expect(assessments).toEqual([]);
+  }
+
+  for (const section of ["review", "history"]) {
+    const tail = section === "review" ? "/IN2/dashboard/" : "//dashboard/";
+    for (const suffix of ["/" + missing + tail, "", "/" + tail]) {
+      const hash = "#" + section + suffix;
+      await test.step(hash, async () => {
+        // Let verification for the valid report finish before changing the hash.
+        await expect(page.getByText("Đang đọc dữ liệu…")).toHaveCount(0);
+        assessments.length = 0;
+        await page.evaluate((value) => {
+          location.hash = value;
+        }, hash);
+        await expectBlocked(hash);
+        await page.reload();
+        await expectBlocked(hash);
+        if (hash === "#review/" + missing + tail)
+          await page.screenshot({ path: tmp("F2.png") });
+
+        await back.click();
+        await expect(page).toHaveURL("/#dashboard");
+        await expect(alert).toHaveCount(0);
+        await expect(dialog).toHaveCount(0);
+        await expect(page.locator("#metaTicker")).toHaveText("BBB");
+        await expect(page.locator("#reportSelector")).toHaveValue(control.id);
+        expect(await selected()).toBe(control.id);
+      });
+    }
+  }
+  expect(await exposure()).toEqual(["BBB"]);
+  expect(posts).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("[dashboard] MP Transformation · 4 tab, 18 nhãn, trang gốc, quyết định và tệp xuất", async ({
   page,
 }) => {
   const errors = [];
@@ -38,6 +145,7 @@ test("MP Transformation · 4 tab, 18 nhãn, trang gốc, quyết định và t�
     errors.push(e.message);
     console.error(e.message);
   });
+  await page.addInitScript(() => { if (!localStorage.getItem("dti-user")) localStorage.setItem("dti-user", "QA-CHART"); });
   await page.goto("/");
   const button = (name) =>
     page.getByRole("button", { name, exact: typeof name === "string" });
@@ -52,19 +160,19 @@ test("MP Transformation · 4 tab, 18 nhãn, trang gốc, quyết định và t�
   );
   await expect(
     page.locator("#industryComparisonContainer .pillar-track"),
-  ).toHaveCount(10);
+  ).toHaveCount(1);
   await expect(page.locator("aside")).toHaveCount(0);
   await page
     .locator("#reportSelector")
-    .selectOption({ label: "SMC · Báo cáo thường niên 2020" });
-  await expect(page.locator("#metaTicker")).toHaveText("SMC");
+    .selectOption({ label: "BBB · Báo cáo thường niên 2020" });
+  await expect(page.locator("#metaTicker")).toHaveText("BBB");
   await expect(page.locator("#kpiFaithfulnessRate")).toHaveText("8");
   await page
     .locator("#reportSelector")
-    .selectOption({ label: "GEG · Báo cáo thường niên 2020" });
-  await expect(page.locator("#metaTicker")).toHaveText("GEG");
+    .selectOption({ label: "AAA · Báo cáo thường niên 2020" });
+  await expect(page.locator("#metaTicker")).toHaveText("AAA");
   await page.reload();
-  await expect(page.locator("#metaTicker")).toHaveText("GEG");
+  await expect(page.locator("#metaTicker")).toHaveText("AAA");
   await page.screenshot({ path: tmp("mp-dashboard.png") });
   await page.locator("#filterPillar").selectOption("IN");
   await expect(page.locator("#indicatorsTableBody tr")).toHaveCount(3);
@@ -170,18 +278,18 @@ test("MP Transformation · 4 tab, 18 nhãn, trang gốc, quyết định và t�
   await button("Nhận dạng PDF mới").click();
   await expect(page.getByRole("dialog").getByRole("checkbox")).toBeChecked();
   await button("Dùng kết quả OCR").click();
-  const sample = (await sources.locator("option").allTextContents()).includes("standalone01")
-    ? "standalone01"
-    : "smoke02";
-  if (await sources.locator("option").filter({ hasText: sample }).count()) {
-    await sources.selectOption({ label: sample });
-    await button("Bắt đầu phân tích").click();
-    await button("Mở báo cáo").first().click({ timeout: 20000 });
-    await expect(page.locator("#metaTicker")).toHaveText("TEST");
-    await button("Phân tích lại").click();
-    await expect(button("Mở báo cáo")).toHaveCount(2, { timeout: 20000 });
-    await button("Mở báo cáo").first().click();
-    await expect(page.locator("#metaTicker")).toHaveText("TEST");
-  }
+  await sources.selectOption({ label: sourceName });
+  await button("Bắt đầu phân tích").click();
+  await button("Mở báo cáo").first().click({ timeout: 20000 });
+  await expect(page.locator("#metaTicker")).toHaveText("TEST");
+  const firstRun = await page.locator("#aiModeSelector").inputValue();
+  const firstId = await page.locator("#reportSelector").inputValue();
+  await button("Phân tích lại").click();
+  await expect(button("Mở báo cáo")).toHaveCount(2, { timeout: 20000 });
+  await button("Mở báo cáo").first().click();
+  // The ticker is identical. Wait for the second assessment to load.
+  await expect(page.locator("#aiModeSelector")).not.toHaveValue(firstRun);
+  await expect(page.locator("#reportSelector")).not.toHaveValue(firstId);
+  await expect(page.locator("#metaTicker")).toHaveText("TEST");
   expect(errors).toEqual([]);
 });

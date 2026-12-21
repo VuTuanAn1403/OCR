@@ -1,5 +1,5 @@
 import { useRef, type PointerEvent } from "react";
-import { base } from "../api";
+import { ProtectedImage } from "./ProtectedImage";
 
 type MarkProps = {
   id: string;
@@ -49,11 +49,9 @@ export function Mark({ id, page, value, change }: MarkProps) {
           start.current = null;
         }}
       >
-        <img
+        <ProtectedImage
           alt={"Đánh dấu trang " + page}
-          draggable={false}
-          loading="lazy"
-          src={base + "/documents/" + id + "/pages/" + page + "/image"}
+          path={"/documents/" + id + "/pages/" + page + "/image"}
         />
         {value && (
           <span

@@ -62,6 +62,10 @@ class Run(Body):
     run: str
 
 
+class VersionedRun(Run):
+    revision: int = Field(strict=True, ge=0)
+
+
 class Selection(Body):
     ids: list[str]
     survey: bool = False

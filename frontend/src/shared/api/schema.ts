@@ -649,6 +649,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** Batch */
+        Batch: {
+            /** Events */
+            events: components["schemas"]["ReviewEvent"][];
+            /** Saved */
+            saved: number;
+        };
         /** Blind */
         Blind: {
             /** Id */
@@ -663,6 +670,93 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Dashboard */
+        Dashboard: {
+            /** Documents */
+            documents: components["schemas"]["Listed"][];
+            /** Runs */
+            runs: {
+                [key: string]: unknown;
+            }[];
+            /** Indicators */
+            indicators: {
+                [key: string]: unknown;
+            };
+            /** Pillars */
+            pillars: {
+                [key: string]: unknown;
+            };
+            /** Weights */
+            weights: {
+                [key: string]: unknown;
+            }[];
+            /** Ballots */
+            ballots: {
+                [key: string]: unknown;
+            }[];
+            /** Exports */
+            exports: {
+                [key: string]: unknown;
+            }[];
+            /** Rubric */
+            rubric: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** Detail */
+        Detail: {
+            /** Id */
+            id: string;
+            /** Company */
+            company: string;
+            /** Year */
+            year: number;
+            /** Run */
+            run: string;
+            /** Sha */
+            sha: string;
+            /** Receipt */
+            receipt: string;
+            /** Run Revision */
+            run_revision: number;
+            /** Scores */
+            scores: {
+                [key: string]: unknown;
+            };
+            /** Decisions */
+            decisions: {
+                [key: string]: unknown;
+            };
+            /** Expert Sources */
+            expert_sources: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            };
+            /** History */
+            history: {
+                [key: string]: unknown;
+            }[];
+            /** Weights */
+            weights: {
+                [key: string]: unknown;
+            };
+            /** Has Pdf */
+            has_pdf: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** Export */
+        Export: {
+            /** Id */
+            id: string;
+            /** Run */
+            run: string;
+            /** Revision */
+            revision: number;
+            /** Created */
+            created: string;
         };
         /** Freeze */
         Freeze: {
@@ -684,6 +778,18 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Identity */
+        Identity: {
+            /** Id */
+            id: string;
+        };
+        /** Imported */
+        Imported: {
+            /** Imported */
+            imported: number;
+            /** Skipped */
+            skipped: number;
         };
         /** Job */
         Job: {
@@ -714,6 +820,113 @@ export interface components {
             industry: "NH" | "CN" | "SX" | "UNKNOWN";
             /** Industry Source */
             industry_source?: string | null;
+        };
+        /** JobItem */
+        JobItem: {
+            /** Source */
+            source: string;
+            /** Input Id */
+            input_id: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /** Report Id */
+            report_id: string | null;
+            /** Run */
+            run: string | null;
+            /** State */
+            state: string;
+            /** Retry */
+            retry: ("ocr" | "analyze") | null;
+            /** Error */
+            error: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** JobView */
+        JobView: {
+            /** Id */
+            id: string;
+            /** Source */
+            source: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "pipeline" | "ocr" | "analyze";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "QUEUED" | "RUNNING" | "FAILED" | "PARTIAL" | "SUCCEEDED" | "CANCELLED";
+            /** Detail */
+            detail: string;
+            /** Stage */
+            stage: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Items */
+            items: components["schemas"]["JobItem"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** Listed */
+        Listed: {
+            /** Id */
+            id: string;
+            /** Company */
+            company: string;
+            /** Year */
+            year: number;
+            /** Run */
+            run: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** Neutral */
+        Neutral: {
+            /** Id */
+            id: string;
+            /** Company */
+            company: string;
+            /** Year */
+            year: number;
+            /** Run */
+            run: string;
+        };
+        /** PageText */
+        PageText: {
+            /** Geometry */
+            geometry: {
+                [key: string]: unknown;
+            };
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** Preview */
+        Preview: {
+            /** Mode */
+            mode: string;
+            /** Verified */
+            verified: boolean;
+            /** Scores */
+            scores: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /** Problem */
+        Problem: {
+            /** Detail */
+            detail: string;
+            /** Code */
+            code: string;
         };
         /** Register */
         Register: {
@@ -746,10 +959,34 @@ export interface components {
             /** Reviews */
             reviews: components["schemas"]["Review"][];
         };
+        /** ReviewEvent */
+        ReviewEvent: {
+            /** Event */
+            event: string;
+            /** Row Version */
+            row_version: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** Run */
         Run: {
             /** Run */
             run: string;
+        };
+        /** Segments */
+        Segments: {
+            /** Id */
+            id: string;
+            /** Total */
+            total: number;
+            /** Items */
+            items: {
+                [key: string]: unknown;
+            }[];
+            /** Offset */
+            offset: number;
+        } & {
+            [key: string]: unknown;
         };
         /** Selection */
         Selection: {
@@ -760,6 +997,18 @@ export interface components {
              * @default false
              */
             survey: boolean;
+        };
+        /** Source */
+        Source: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "analysis" | "pdf";
+            /** Name */
+            name: string;
         };
         /** TextPreview */
         TextPreview: {
@@ -786,6 +1035,13 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** Validation */
+        Validation: {
+            /** Run */
+            run: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -799,6 +1055,17 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** Verification */
+        Verification: {
+            /** Id */
+            id: string;
+            /** Fields */
+            fields: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
     };
     responses: never;
     parameters: never;
@@ -810,8 +1077,15 @@ export type $defs = Record<string, never>;
 export interface operations {
     dashboard_api_v1_dashboard_get: {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                scope?: "default" | "all";
+            };
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -823,7 +1097,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -831,7 +1150,12 @@ export interface operations {
     documents_api_v1_documents_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -843,7 +1167,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Neutral"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -851,7 +1220,12 @@ export interface operations {
     sources_api_v1_sources_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -863,7 +1237,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Source"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -871,7 +1290,12 @@ export interface operations {
     register_api_v1_documents_register_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -887,7 +1311,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -904,7 +1366,12 @@ export interface operations {
     preview_text_api_v1_documents_preview_text_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -920,7 +1387,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -937,7 +1440,12 @@ export interface operations {
     upload_api_v1_documents_upload_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -953,7 +1461,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Identity"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -970,7 +1514,12 @@ export interface operations {
     list_jobs_api_v1_jobs_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -982,7 +1531,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["JobView"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -990,7 +1584,12 @@ export interface operations {
     submit_api_v1_jobs_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1006,7 +1605,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Identity"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1023,7 +1658,12 @@ export interface operations {
     submit_api_v1_documents_import_ocr_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1039,7 +1679,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Identity"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1056,7 +1732,12 @@ export interface operations {
     job_api_v1_jobs__id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1070,7 +1751,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1087,7 +1804,12 @@ export interface operations {
     cancel_api_v1_jobs__id__cancel_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1101,7 +1823,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Identity"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1118,7 +1876,12 @@ export interface operations {
     retry_api_v1_jobs__id__retry_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1132,7 +1895,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Identity"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1151,7 +1950,12 @@ export interface operations {
             query: {
                 reviewer: string;
             };
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1165,7 +1969,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Detail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1191,7 +2031,12 @@ export interface operations {
                 offset?: number;
                 limit?: number;
             };
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1205,7 +2050,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Segments"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1224,7 +2105,12 @@ export interface operations {
             query: {
                 reviewer: string;
             };
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1238,7 +2124,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Verification"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1257,7 +2179,12 @@ export interface operations {
             query: {
                 reviewer: string;
             };
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1271,7 +2198,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Validation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1290,7 +2253,12 @@ export interface operations {
             query: {
                 reviewer: string;
             };
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1304,7 +2272,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Validation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1323,7 +2327,12 @@ export interface operations {
             query: {
                 q: string;
             };
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1337,7 +2346,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1354,7 +2401,12 @@ export interface operations {
     review_api_v1_assessments__id__reviews_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1372,7 +2424,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ReviewEvent"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1389,7 +2477,12 @@ export interface operations {
     review_batch_api_v1_assessments__id__reviews_batch_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1407,7 +2500,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Batch"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1424,7 +2553,12 @@ export interface operations {
     reuse_api_v1_assessments__id__import_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1444,7 +2578,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Imported"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1461,7 +2631,12 @@ export interface operations {
     pdf_api_v1_documents__id__pdf_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1475,7 +2650,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/pdf": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1492,7 +2703,12 @@ export interface operations {
     reanalyze_api_v1_assessments__id__reanalyze_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1506,7 +2722,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Identity"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1523,7 +2775,12 @@ export interface operations {
     keywords_api_v1_documents__id__keywords_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1537,7 +2794,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1554,7 +2849,12 @@ export interface operations {
     text_api_v1_documents__id__pages__page__text_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
                 page: number;
@@ -1569,7 +2869,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PageText"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1586,7 +2922,12 @@ export interface operations {
     image_api_v1_documents__id__pages__page__image_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
                 page: number;
@@ -1601,7 +2942,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "image/png": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1621,7 +2998,12 @@ export interface operations {
                 eid: string;
                 kind?: "context" | "target";
             };
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1635,7 +3017,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "image/png": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1652,7 +3070,12 @@ export interface operations {
     template_api_v1_weights_template_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1664,7 +3087,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1672,7 +3142,12 @@ export interface operations {
     ballot_api_v1_weights_ahp_ballots_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1690,7 +3165,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    } | unknown[];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1707,7 +3220,12 @@ export interface operations {
     preview_api_v1_weights_preview_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1723,7 +3241,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1740,7 +3296,12 @@ export interface operations {
     freeze_api_v1_weights_freeze_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1756,7 +3317,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1775,7 +3374,12 @@ export interface operations {
             query?: {
                 version?: string;
             };
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1787,7 +3391,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1804,7 +3446,12 @@ export interface operations {
     export_api_v1_exports_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1820,7 +3467,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1839,7 +3522,12 @@ export interface operations {
             query?: {
                 name?: string;
             };
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1853,7 +3541,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": string;
+                    "application/x-ndjson": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1870,7 +3596,12 @@ export interface operations {
     package_api_v1_blind_packages_export_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1886,7 +3617,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/zip": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1905,7 +3672,12 @@ export interface operations {
             query?: {
                 report_id?: string | null;
             };
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1923,7 +3695,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1940,7 +3750,12 @@ export interface operations {
     status_api_v1_blind_packages__id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path: {
                 id: string;
             };
@@ -1954,7 +3769,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */
@@ -1971,7 +3824,12 @@ export interface operations {
     adjudicate_api_v1_blind_adjudications_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Use the contract served by this instance (dti-1.5 or dti-2) */
+                "x-client-contract"?: string | null;
+                /** @description Percent-encoded UTF-8 reviewer ID */
+                "x-dti-reviewer"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1987,7 +3845,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Validation Error */

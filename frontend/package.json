@@ -9,6 +9,10 @@
     "build": "tsc --noEmit && vite build",
     "test": "playwright test",
     "test:unit": "node --experimental-strip-types tests/format.test.mjs",
+    "contract:cpu": "openapi-typescript ../contracts/openapi/cpu.json -o src/shared/api/cpu.ts",
+    "contract:phase2": "openapi-typescript ../contracts/openapi/phase2.json -o src/shared/api/phase2.ts",
+    "build:cpu": "tsc --noEmit && vite build --mode cpu --outDir dist-cpu",
+    "build:phase2": "tsc --noEmit && vite build --mode phase2 --outDir ../.tmp/gd2-web",
     "contract": "openapi-typescript ../contracts/openapi/v1.json -o src/shared/api/schema.ts"
   },
   "dependencies": {

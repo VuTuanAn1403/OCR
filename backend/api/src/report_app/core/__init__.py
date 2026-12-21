@@ -78,7 +78,8 @@ def validate_region(box):
 
 
 class Settings:
-    def __init__(self, *, isolated=False, **overrides):
+    def __init__(self, *, isolated=False, prepare=True, **overrides):
+        self.isolated = isolated
         cfg = overrides if isolated else {**dotenv_values(BASE / ".env"), **os.environ, **overrides}
 
         def folder(name, default):
@@ -89,6 +90,10 @@ class Settings:
                 (BASE / t.strip()).resolve() for t in cfg.get(key, "").split(os.pathsep) if t.strip()
             ]
 
+        self.bridge_timeout = float(cfg.get("BRIDGE_TIMEOUT_SECONDS", 120))
+        self.bridge_shutdown = float(cfg.get("BRIDGE_SHUTDOWN_SECONDS", 3))
+        if not (0 < self.bridge_timeout <= 86400 and 0 < self.bridge_shutdown <= 60):
+            raise ValueError("Thời hạn cầu nối không hợp lệ")
         self.ocr = folder("OCR_REPO_ROOT", "ocr")
         self.python = folder(
             "OCR_CPU_PYTHON",
@@ -126,6 +131,12 @@ class Settings:
                 with self.catalog_path.open(encoding="utf-8-sig", newline="") as f:
                     for r in csv.DictReader(f):
                         self.catalog[r["identifier_raw"].strip().casefold()] = r
+        # Fixtures can prepare synthetic inputs before startup. Production
+        # settings stay read-only until the store owner holds both locks.
+        if isolated and prepare:
+            self.prepare()
+
+    def prepare(self):
         for p in (
             self.pdf,
             self.raw,

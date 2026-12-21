@@ -1,5 +1,9 @@
 # MP Transformation · OCR V8 và DTI_AR
 
+**Đã chốt triển khai GĐ4.** Xem [kết quả rà soát kế hoạch](docs/architecture/PLAN_REVIEW.md). Để đọc lô V8 đã công bố trên kho thử riêng, chạy `setup.cmd lab` rồi `start.cmd lab` tại gốc repo. Xem [cách dùng bộ đọc](docs/architecture/V8_LAB.md).
+
+**Bản trình diễn CPU trên Windows** dùng kho tổng hợp riêng. Tại gốc mã nguồn chạy `setup.cmd cpu` rồi `start.cmd cpu`. Với gói ZIP đã build, xem [hướng dẫn cho máy nhận](docs/architecture/CPU_HANDOVER.md). Xem [phạm vi kiểm tra và cách đóng gói](docs/architecture/PHASE_4.md).
+
 [![Kiểm thử ứng dụng](https://github.com/VuTuanAn1403/OCR/actions/workflows/verify.yml/badge.svg)](https://github.com/VuTuanAn1403/OCR/actions/workflows/verify.yml)
 [![Kiểm thử OCR](https://github.com/VuTuanAn1403/OCR/actions/workflows/tests.yml/badge.svg)](https://github.com/VuTuanAn1403/OCR/actions/workflows/tests.yml)
 
@@ -144,5 +148,6 @@ Pop-Location
 | Nhận dạng, kiểm chứng và môi trường GPU | [OCR](backend/ocr/README.md) |
 | Tìm dẫn chứng, chấm điểm và tính trọng số | [DTI](backend/dti/README.md) |
 | Giao diện, hợp đồng và kiểm thử trình duyệt | [Frontend](frontend/README.md) và [OpenAPI](contracts/openapi/v1.json) |
+| Đội ngũ Codex, cách giao việc và kiểm tra cấu hình | [Hướng dẫn và mẫu gọi sáu agent](docs/CODEX_TEAM.md) |
 
 **Sao lưu** sau khi dừng ứng dụng và mọi tác vụ. Giữ trọn thư mục dự án, đặc biệt là `backend/data/`, `backend/.env` và `backend/ocr/models/`. Nếu tự đăng ký thêm nguồn ngoài qua CLI, cần sao lưu thêm nguồn đó. Tránh chia sẻ kho dữ liệu, phiếu có tên người chấm hay báo cáo gốc ngoài phạm vi được phép. Không đưa các thư mục đó vào Git.

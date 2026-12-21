@@ -52,6 +52,10 @@ def test_all_rules(code):
         ("Danh mục dự án số được phê duyệt và đã giải ngân.", 2),
         ("Công ty đã phê duyệt và triển khai giải ngân dự án số.", 2),
         ("Công ty đã phê duyệt dự toán 5 tỷ đồng đầu tư CNTT dự kiến năm 2024.", 1),
+        ("Năm 2024 đã duyệt dự án số, chưa giải ngân. Doanh thu 5 tỷ đồng.", 1),
+        ("Năm 2024 đã duyệt dự án số, doanh thu đạt 5 tỷ đồng.", 1),
+        ("Năm 2024 đã duyệt dự án số. Đã giải ngân cho nhà máy.", 1),
+        ("Năm 2024 đã duyệt dự án số và đã giải ngân 1.500 triệu đồng.", 3),
         ("Năm 2024 công ty đã duyệt ngân sách 4 tỷ đồng cho dự án số.", 3),
         ("Trong năm công ty đã chi 4% doanh thu đầu tư dự án số.", 3),
         ("Năm 2023 công ty đã giải ngân 3 tỷ đồng dự án số.", None),
@@ -63,6 +67,36 @@ def test_all_rules(code):
 def test_st2(text, expected):
     v = level("ST2", text, 2024)
     assert (v[0] if v else None) == expected
+
+
+@pytest.mark.parametrize(
+    "continuation,expected",
+    [
+        ("nhưng chưa giải ngân, chi phí xây nhà máy là 5 tỷ đồng", 1),
+        ("và đã giải ngân cho nhà máy", 1),
+        ("và đã giải ngân 5 tỷ đồng cho nhà máy", 1),
+        ("và đã chi 50 triệu đồng để mua xe", 1),
+        ("và đã giải ngân cho dự án này", 2),
+        ("và đang giải ngân cho hệ thống ERP", 2),
+        ("và đã giải ngân 5 tỷ đồng vào tháng 6", 3),
+        ("và đã giải ngân 5,5 tỷ đồng cho dự án này", 3),
+        ("và đã giải ngân 5 tỷ đồng để triển khai phần mềm", 3),
+    ],
+)
+def test_st2_funding_must_refer_to_the_digital_project(continuation, expected):
+    text = f"Năm 2024 công ty đã phê duyệt dự án số {continuation}."
+    info = dict(approved=[], keywords=[])
+    assert assess([row(1, text)], 2024, info)["ST2"]["score"] == expected
+
+
+@pytest.mark.parametrize("before", [True, False])
+def test_ocr_long_sentence_keeps_st2_evidence(before):
+    detail = "chi tiết " * 200
+    evidence = "Năm 2024 đã duyệt dự án số và đã giải ngân 5 tỷ đồng"
+    text = detail + evidence if before else evidence + " " + detail
+    result = assess([row(1, text)], 2024, dict(approved=[], keywords=[]))["ST2"]
+    assert result["score"] == 3
+    assert result["evidence"][0]["page"] == 1
 
 
 def row(i, t):

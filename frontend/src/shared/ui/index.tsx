@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { X, FileSearch } from "lucide-react";
-import type { Doc } from "../api";
+import type { Doc, Props } from "../api";
 export function Modal({
   title,
   children,
@@ -42,6 +42,37 @@ export function Modal({
     </div>
   );
 }
+export function RevealScores({
+  showScores,
+  user,
+}: Pick<Props, "showScores" | "user">) {
+  const [loading, setLoading] = useState(false);
+  return (
+    <div className="padded stack">
+      <p>
+        Thao tác này ghi nhận <strong>{user}</strong> đã xem gợi ý của tất cả
+        báo cáo đủ quyền ở mọi lượt. Sau đó bạn không thể chấm độc lập các báo
+        cáo này.
+      </p>
+      <button
+        type="button"
+        className="button"
+        disabled={loading}
+        onClick={async () => {
+          setLoading(true);
+          try {
+            await showScores();
+          } finally {
+            setLoading(false);
+          }
+        }}
+      >
+        {loading ? "Đang tải điểm…" : "Xem điểm các hồ sơ đủ quyền"}
+      </button>
+    </div>
+  );
+}
+
 export function Empty({ children }: { children: ReactNode }) {
   return (
     <div className="empty">
@@ -66,7 +97,7 @@ export function Badge({ doc: d }: { doc: Doc }) {
     </span>
   );
 }
-export function DocName({ d }: { d: Doc }) {
+export function DocName({ d }: { d: Pick<Doc, "company"> }) {
   return (
     <span className="docName">
       <span className={"tile t" + (d.company.charCodeAt(0) % 5)}>

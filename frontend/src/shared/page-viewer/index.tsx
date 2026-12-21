@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
-import { api, request } from "../api";
+import { useApi } from "../api";
 export default function Viewer({
   doc,
   page,
@@ -14,6 +14,7 @@ export default function Viewer({
   focus: string;
   select: (id: string) => void;
 }) {
+  const { api, request } = useApi();
   const [src, S] = useState(""),
     [rows, R] = useState<any[]>([]),
     [geometry, G] = useState<any>(),

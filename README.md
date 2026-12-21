@@ -1,129 +1,129 @@
 # MP Transformation · OCR V8 và DTI_AR
 
-**Đã chốt triển khai GĐ4.** Xem [kết quả rà soát kế hoạch](docs/architecture/PLAN_REVIEW.md). Để đọc lô V8 đã công bố trên kho thử riêng, chạy `setup.cmd lab` rồi `start.cmd lab` tại gốc repo. Xem [cách dùng bộ đọc](docs/architecture/V8_LAB.md).
-
-**Bản trình diễn CPU trên Windows** dùng kho tổng hợp riêng. Tại gốc mã nguồn chạy `setup.cmd cpu` rồi `start.cmd cpu`. Với gói ZIP đã build, xem [hướng dẫn cho máy nhận](docs/architecture/CPU_HANDOVER.md). Xem [phạm vi kiểm tra và cách đóng gói](docs/architecture/PHASE_4.md).
-
 [![Kiểm thử ứng dụng](https://github.com/VuTuanAn1403/OCR/actions/workflows/verify.yml/badge.svg)](https://github.com/VuTuanAn1403/OCR/actions/workflows/verify.yml)
 [![Kiểm thử OCR](https://github.com/VuTuanAn1403/OCR/actions/workflows/tests.yml/badge.svg)](https://github.com/VuTuanAn1403/OCR/actions/workflows/tests.yml)
 
-**Từ báo cáo thường niên PDF đến bảng điểm chuyển đổi số có dẫn chứng.** MP Transformation chạy trên máy cục bộ. Chuyên gia có thể đối chiếu từng gợi ý với trang PDF, sửa điểm, lưu lý do và xuất kết quả theo doanh nghiệp và năm.
+MP Transformation giúp chuyên gia **đánh giá thông tin chuyển đổi số trong báo cáo thường niên**. Ứng dụng tìm dẫn chứng cho 18 chỉ báo thuộc 6 trụ cột, mở đúng vùng trên PDF để đối chiếu và lưu từng quyết định duyệt. Kết quả có thể xuất theo doanh nghiệp hoặc cả lượt phân tích.
 
-[Chạy thử](#chạy-thử-trên-windows) · [OCR cho PDF mới](#nhận-dạng-pdf-mới) · [Thang 18 chỉ báo](docs/THANG_DIEM_18_V3_1.md) · [Thiết kế V3.1](docs/THIET_KE_HE_THONG_V3_1.md) · [Kiểm thử](docs/KIEM_THU_V3_1.md)
+**V3.1 đã đóng băng chức năng tại bản CPU QA1.1.** [Biên bản nghiệm thu](docs/architecture/ACCEPTANCE.md) · [Rà soát độc lập](docs/architecture/QA1_INDEPENDENT_V31.md) · [Việc bảo trì V3.2](docs/architecture/V3_2_BACKLOG.md)
 
-```mermaid
-flowchart LR
-    A[PDF mới] --> B[OCR V8 trên GPU]
-    B --> C[Kiểm tra kết quả OCR]
-    D[Kết quả OCR đã lưu] --> C
-    C --> E[Tìm dẫn chứng trên CPU]
-    E --> F[18 chỉ báo · 6 trụ cột]
-    F --> G[Điểm DTI_AR tạm]
-    G --> H[Chuyên gia đối chiếu và duyệt]
-    H --> I[Excel · JSON · CSV]
-```
-
-> **Phạm vi đánh giá**
-> DTI_AR phản ánh thông tin doanh nghiệp công bố trong báo cáo thường niên. Điểm máy là đề xuất để người đọc kiểm tra. Mỗi quyết định duyệt được lưu riêng, cùng người duyệt, thời điểm và dẫn chứng.
+[Chạy thử trên Windows](#chạy-thử-trên-windows) · [Đọc kết quả OCR có sẵn](#đọc-kết-quả-ocr-có-sẵn) · [Nhận dạng PDF mới](#nhận-dạng-pdf-mới) · [Đọc điểm](#đọc-điểm) · [Tài liệu kỹ thuật](#tài-liệu-kỹ-thuật)
 
 ## Chạy thử trên Windows
 
-Cần Git, Python 3.11, [uv](https://docs.astral.sh/uv/), Node.js 22.13 trở lên trong dòng 22 và npm. Lần cài đầu cần kết nối mạng. Nếu đã có bản cài, mở [start.cmd](start.cmd) từ thư mục gốc.
+### Từ mã nguồn GitHub
 
-### Dùng CPU để xem thử hoặc chấm lại
-
-Chạy các lệnh PowerShell sau để cài API, DTI, bộ đọc kết quả OCR và giao diện web. Có thể dùng chế độ này trên máy không có NVIDIA.
+Cần Windows x64, Git, Python 3.11, [uv](https://docs.astral.sh/uv/) trên `PATH`, Node.js 22.13 trở lên trong dòng 22 và npm. Lần cài đầu cần mạng để tải các thư viện. Để xem **12 báo cáo mô phỏng** trên CPU, mở PowerShell và chạy các lệnh sau. Chế độ này không cần GPU, model OCR hay PDF riêng.
 
 ```powershell
 git clone https://github.com/VuTuanAn1403/OCR.git
 Set-Location OCR
-Push-Location backend
-uv sync --locked --all-packages --python 3.11
-Push-Location ocr
-uv venv --python 3.11 .venv
-uv pip install --python .venv\Scripts\python.exe --require-hashes -r requirements\v63\windows-cpu-app.lock
-uv pip install --python .venv\Scripts\python.exe --no-deps -e .
-Pop-Location
-Pop-Location
-Push-Location frontend
-npm.cmd ci
-npm.cmd run build
-Pop-Location
-.\start.cmd
+.\setup.cmd cpu
+.\start.cmd cpu
 ```
 
-Mở [MP Transformation](http://127.0.0.1:8000). Để thử ngay, chọn **+ Tải lên Báo cáo mới (PDF / OCR) → Văn bản**, nhập năm báo cáo và dán đoạn sau.
+Nếu trình duyệt không tự mở, truy cập [http://127.0.0.1:8074](http://127.0.0.1:8074). Các lần sau chỉ cần chạy `.\start.cmd cpu` tại thư mục gốc. Dùng `Ctrl+C` ở cửa sổ máy chủ để dừng ứng dụng.
 
-> Công ty đã đưa hệ thống ERP vào vận hành tại các nhà máy. Công ty đã duyệt danh mục dự án số, chưa giải ngân, chưa nêu số tiền.
+### Nếu đã có gói CPU QA1.1
 
-Kết quả mong đợi là **IN2 = 2** và **ST2 = 1**. Chế độ này cho xem gợi ý và tải JSON, không ghi hồ sơ duyệt. Để chấm chính thức trên nguồn cũ, giữ trọn thư mục kết quả OCR, khai báo `OCR_SEARCH_ROOTS` và `PDF_SEARCH_ROOTS` trong [backend/.env](backend/.env.example) rồi khởi động lại. Xem [hướng dẫn CLI](backend/README.md).
+Giải nén vào thư mục có quyền ghi. Gói đã có giao diện dựng sẵn, chỉ cần uv và kết nối mạng nếu thiếu thư viện. **Lệnh trong gói ZIP khác lệnh ở thư mục mã nguồn.** Bảng dưới đây dùng cú pháp PowerShell. Chạy lệnh cài một lần, sau đó dùng lệnh mở ở dòng dưới.
 
-### Nhận dạng PDF mới
+| Mục đích | Từ mã nguồn | Từ gói CPU có bộ đọc | Cổng mặc định |
+|---|---|---|---|
+| Xem 12 hồ sơ mẫu | `.\setup.cmd cpu`<br>`.\start.cmd cpu` | `.\setup.cmd`<br>`.\start.cmd` | [8074](http://127.0.0.1:8074) |
+| Đọc lô OCR V8 đã công bố | `.\setup.cmd lab`<br>`.\start.cmd lab` | `.\setup-reader.cmd`<br>`.\start-lab.cmd` | [8075](http://127.0.0.1:8075) |
+| Thử nhận dạng PDF mới trên GPU | `.\setup.cmd lab-gpu`<br>`.\start.cmd lab-gpu` | Không hỗ trợ | [8075](http://127.0.0.1:8075) |
+| Chạy ứng dụng đầy đủ với kho đã cấu hình | `.\setup.cmd`<br>`.\start.cmd` | Không hỗ trợ | [8000](http://127.0.0.1:8000) |
 
-OCR toàn trang cần GPU NVIDIA tương thích CUDA. VietOCR nhận dạng chữ, Docling xử lý cấu trúc tài liệu và bảng. Bộ điều phối xuất Markdown, JSON theo trang, biên nhận và ma trận từ khóa.
+> **Lưu ý khi tải từ GitHub**
+> Nút **Code → Download ZIP** tải mã nguồn. Với tệp này, dùng cột **Từ mã nguồn**. Gói CPU đã dựng sẵn có `setup-reader.cmd` và `start-lab.cmd` ngay ở thư mục gốc.
 
-1. Từ thư mục gốc của bản clone, chuẩn bị các tệp mô hình trong `backend/ocr/models/` theo [hướng dẫn OCR](backend/ocr/README.md#cài-đặt) và [danh mục SHA-256](backend/ocr/models/v62/runtime-models.json). Có thể sao chép bộ mô hình đã xác minh từ một bản cài của bạn.
-2. Chạy [setup.cmd](setup.cmd) để cài môi trường, dựng web và kiểm tra mô hình. Sau khi hoàn tất, mở [start.cmd](start.cmd).
-3. Chọn **Nhận dạng PDF mới**. Tệp đặt tên theo mẫu `ABC_Baocaothuongnien_2024.pdf` giúp hệ thống nhận mã và năm. Có thể nhập hai trường này trên giao diện.
+### Thử duyệt một chỉ báo ERP
 
-Kho Git chứa mã nguồn, cấu hình và thư viện đã khóa phiên bản. Trọng số mô hình, PDF, SQLite, bản xuất và dữ liệu chuyên gia được lưu riêng trên máy sử dụng.
+1. Chọn **Chọn người duyệt**, nhập mã của bạn rồi lưu. Mở **AAA · Báo cáo thường niên 2020** trong bản demo.
+2. Tại **Tổng quan**, mở **Trang 24 · IN2**. So sánh vùng được đánh dấu trong PDF với đoạn OCR mô tả hệ thống ERP đã vận hành. Máy đề xuất **2/3**.
+3. Chọn dẫn chứng, nhập lý do và bấm **Lưu nháp**. Tải lại trang với cùng mã người duyệt để xem nháp. Sau khi xác nhận, mở **Lịch sử** để xem quyết định đã lưu.
+4. Tải **JSON 18 Nhãn** hoặc **CSV Báo cáo** cho AAA. Chọn **Excel** để xuất cả lượt. Trong Excel, mở `Indicators_18` để so điểm máy và điểm duyệt, `Evidence` để xem nguồn và `Review_History` để tra lịch sử.
 
-## Cấu trúc dự án
+Kho demo mặc định ở `%LOCALAPPDATA%\DTI_AR\Synthetic-v1`. Mỗi trang hiển thị 10 hồ sơ. Chọn **Trang sau** để xem KKK và LLL. [Hướng dẫn sử dụng, sao lưu và phục hồi bản CPU](docs/architecture/CPU_HANDOVER.md).
 
-```text
-OCR/
-├── backend/
-│   ├── api/          FastAPI, CLI, hàng đợi, duyệt và xuất báo cáo
-│   ├── ocr/          OCR V8, bộ đếm 86 từ khóa và kiểm thử OCR
-│   ├── bridge/       Giao tiếp giữa API và tiến trình OCR
-│   ├── dti/          Truy hồi dẫn chứng, chấm điểm và tính trọng số
-│   └── data/         PDF, kết quả OCR, SQLite và bản xuất, tạo khi chạy
-├── frontend/         React, TypeScript, Vite và giao diện MP
-├── contracts/        OpenAPI, lược đồ và ví dụ dữ liệu
-├── docs/             Thiết kế, thang điểm và biên bản kiểm thử
-├── tests/e2e/        Kịch bản Playwright
-├── setup.cmd
-└── start.cmd
-```
+## Đọc kết quả OCR có sẵn
 
-Nếu trước đây bạn chạy `run_ocr.py` hoặc `run_batch.py` ở gốc kho, hãy chuyển vào [backend/ocr](backend/ocr/) trước khi chạy. [Cấu trúc cũ trước khi tích hợp](https://github.com/VuTuanAn1403/OCR/tree/52579a29ac005a88be8dfe118cfdf1e24afa0ea2) vẫn có trong lịch sử Git.
+Dùng **V8 Lab** để phân tích trên CPU mà không cần chạy lại OCR. Kho thử mặc định ở `%LOCALAPPDATA%\DTI_AR\V8-Lab-v1`, tách riêng khỏi kho demo và kho vận hành.
+
+1. Cài và mở Lab theo bảng trên để tạo kho thử, sau đó dừng máy chủ bằng `Ctrl+C`.
+2. Chép **bản sao trọn lô V8 đã công bố** vào `ocr\runs\<mã lô>` trong kho thử. Giữ manifest, báo cáo lô, SQLite, ma trận Excel, thư mục từng tài liệu và biên nhận. Đặt PDF tương ứng trong `inputs`. Một tệp `result.md` riêng lẻ chưa đủ để xác minh nguồn.
+3. Mở lại Lab, chọn người duyệt và **Dùng kết quả OCR**. Chọn lô và phiên bản trọng số, sau đó theo dõi **Tác vụ OCR & DTI**. Chọn **Phân tích lại** để tạo lượt DTI mới từ cùng nguồn.
+
+Xem [hướng dẫn V8 Lab](docs/architecture/V8_LAB.md) để chọn kho khác hoặc xử lý nguồn bị từ chối. Với ứng dụng đầy đủ, cấu hình `OCR_SEARCH_ROOTS` và `PDF_SEARCH_ROOTS` theo [backend/.env.example](backend/.env.example) rồi khởi động lại.
+
+## Nhận dạng PDF mới
+
+Cần bộ mã nguồn đầy đủ, GPU NVIDIA tương thích CUDA và model đã xác minh. VietOCR nhận dạng chữ, Docling xử lý cấu trúc và bảng. Gói CPU chỉ đọc kết quả OCR đã có.
+
+1. Chuẩn bị model trong `backend/ocr/models/` theo [hướng dẫn OCR](backend/ocr/README.md#cài-đặt) và [danh mục SHA-256](backend/ocr/models/v62/runtime-models.json).
+2. Chọn `lab-gpu` để thử trong kho riêng hoặc dùng ứng dụng đầy đủ. Chạy lệnh cài và mở tương ứng trong bảng trên. Lab kiểm tra môi trường và CUDA trước khi bật GPU.
+3. Chọn **Nhận dạng PDF mới**. Tên tệp như `ABC_Baocaothuongnien_2024.pdf` giúp hệ thống nhận mã và năm. Có thể nhập hai trường này trên giao diện.
+4. Bật **Phân tích DTI sau khi OCR hoàn tất** nếu muốn chấm ngay. Tắt tùy chọn này để chỉ chạy OCR. Nếu OCR đã công bố thành công nhưng DTI gặp lỗi, dùng lại kết quả OCR để chạy riêng bước phân tích.
+
+Hàng đợi xử lý tuần tự. Khi một lô chỉ thành công một phần, xem lỗi của từng tài liệu và chạy lại các PDF bị lỗi trong lượt mới.
 
 ## Lối tắt trong bốn tab
 
 | Tab | Thao tác |
 |---|---|
-| [1. Tổng quan](http://127.0.0.1:8000/#dashboard) | Lọc trạng thái, kiểm tra nguồn, chọn **Duyệt nhiều chỉ báo** để lưu các dòng chưa duyệt đã tích chọn. |
-| [2. Kiểm định](http://127.0.0.1:8000/#reliability) | Mở **Xem hai nguồn chữ** để thấy chỗ khác giữa OCR và PDF. Dùng **Đối chiếu PDF cả lượt**, tải JSON hoặc xem bảng 3.5 và kết quả phân xử. |
-| [3. Phân đoạn và từ khóa](http://127.0.0.1:8000/#ner) | Tìm không dấu, lọc thực thể, mã và trang. Nhấn vào số trang để xem vùng gốc. |
-| [4. Khung điểm và trọng số](http://127.0.0.1:8000/#rubric) | So ba dãy trọng số, kiểm tra tập tham chiếu và xem trước phiên bản cần chốt. |
+| **1. Tổng quan và phân tích** | Đổi doanh nghiệp và năm, lọc 18 chỉ báo, so điểm 6 trụ cột, mở trang gốc hoặc duyệt theo nhóm. |
+| **2. Phân tích và kiểm định** | Chọn **Xem hai nguồn chữ** để đối chiếu OCR với PDF. Xem bảng 3.5, tải kiểm định JSON, so điểm cùng trọng số hoặc quản lý chấm độc lập. |
+| **3. Phân đoạn và từ khóa** | Tìm không dấu, lọc thực thể, mã và trang. Thử tìm `he thong ERP` với IN2 ở trang 24 của AAA. |
+| **4. Khung điểm và trọng số** | Tra thang 0–3, tải mẫu AHP, chọn tập tham chiếu, xem trước và chốt trọng số thử nghiệm khi đủ điều kiện. |
 
-## Phân tích mới
+Để thử một đoạn ngắn, chọn **+ Tải lên Báo cáo mới (PDF / OCR) → Văn bản**, nhập năm và dán nội dung dưới đây. Bản xem thử cho phép tải JSON và không tạo hồ sơ duyệt.
 
-| Mục đích | Thao tác |
-|---|---|
-| Chấm kết quả OCR cũ | Bấm **+ Tải lên Báo cáo mới (PDF / OCR) → Dùng kết quả OCR**, chọn thư mục đã đăng ký. Cầu nối CPU xác minh tài liệu và đọc cấu trúc trang, đoạn, bảng. Một tệp `result.md` đứng riêng chưa đủ. |
-| OCR và chấm ngay | Chọn **Nhận dạng PDF mới**, tải PDF lên hoặc chọn tệp có sẵn, bật **Phân tích DTI sau khi OCR hoàn tất**. Nếu tên tệp chưa có mã và năm, nhập cả hai. |
-| Xem thử văn bản | Chọn **Văn bản** trong cửa sổ tải lên, dán nội dung hoặc chọn TXT, Markdown rồi nhập năm. Xem 18 điểm tạm và tải JSON. Bản xem thử không tạo hồ sơ duyệt. |
-| Chỉ OCR | Tắt tùy chọn trên. Có thể chọn lượt này ở **Dùng kết quả OCR** sau đó. |
+> Công ty đã đưa hệ thống ERP vào vận hành tại các nhà máy. Công ty đã duyệt danh mục dự án số, chưa giải ngân, chưa nêu số tiền.
 
-Theo dõi trong **Tác vụ OCR & DTI**. Nút **Phân tích lại** cạnh tên doanh nghiệp tạo lượt DTI mới từ cùng kết quả OCR. Hàng đợi thực hiện tuần tự. Có thể hủy và chạy lại. Nếu GPU đã công bố đầu ra mà phần chấm gặp lỗi, dùng kết quả đã có để phân tích lại. Với lô lỗi một phần, xem từng dòng lỗi, sửa nguồn rồi chạy riêng PDF bị lỗi trong lượt mới.
+Kết quả mong đợi là **IN2 = 2** và **ST2 = 1**.
 
 ## Đọc điểm
 
-- Bộ đếm 86 từ khóa giúp tìm vị trí. Lõi DTI tìm cả đoạn không có từ khóa, xét ngữ cảnh và điều kiện của [18 chỉ báo](backend/dti/config/indicators_18.yaml). Mỗi mức từ 0 đến 3 có mô tả riêng. Ví dụ ST2, danh mục dự án số đã duyệt, chưa giải ngân và chưa nêu số tiền được đề xuất **1**. Mức **2** cần phê duyệt và triển khai giải ngân.
-- **Điểm tạm** dùng 50% AHP mẫu và 50% chia đều. Ở **tab 4**, chọn báo cáo tham chiếu đã duyệt đủ 18 điểm, xem trước các năm được dùng rồi đặt mã và chốt thử nghiệm. Khi đó áp dụng 50% AHP và 50% Entropy. Có thể nhập các phiếu AHP khảo sát. Không dùng điểm máy để khớp trọng số.
-- Lượt mới mặc định chọn bộ chốt gần nhất khi đã có. Ở **tab 2**, chọn cùng một bộ trọng số để tính lại các báo cáo đã duyệt theo cùng thang. Điểm lưu trong lượt gốc không thay đổi.
-- **Chấm độc lập** ở tab 2 tạo gói ngoại tuyến riêng cho hai người chưa xem đề xuất. Mỗi người giải nén, mở `index.html`, chấm và xuất `submissions.json` trước khi đóng trang. Nhập từng phiếu, kiểm tra đồng thuận và để người thứ ba phân xử. Mã người chấm do người dùng khai báo. Đây là ứng dụng nội bộ trên máy tin cậy, chưa cung cấp xác thực nhiều tài khoản.
+DTI_AR đo thông tin được công bố trong báo cáo thường niên. Không dùng điểm này để chứng nhận mức chuyển đổi số của doanh nghiệp.
 
-## Đối chiếu và xuất kết quả
+- **Dẫn chứng** — Bộ đếm 86 từ khóa gợi ý vị trí. Lõi DTI kết hợp BM25, cụm từ và quy tắc nghiệp vụ để tìm tối đa 5 dẫn chứng cho mỗi chỉ báo. Chuyên gia có thể kiểm tra ảnh gốc hoặc chép bổ sung từ vùng PDF.
+- **Điểm máy và điểm duyệt** — Mỗi chỉ báo có [thang riêng từ 0 đến 3](docs/THANG_DIEM_18_V3_1.md). Khi chưa đủ căn cứ, chọn **Thiếu dữ liệu** và ghi lý do. Điểm trụ cần đủ 3 chỉ báo. Tổng DTI_AR cần đủ 18 điểm cùng loại. Điểm máy không tự điền vào điểm duyệt.
+- **Trọng số** — Điểm tạm dùng 50% AHP mẫu và 50% chia đều. Sau khi chốt trên tập tham chiếu đã duyệt, hệ thống dùng 50% AHP và 50% Entropy theo phiên bản. So sánh liên năm cần cùng thang, loại điểm và trọng số.
+- **Chấm độc lập** — Tạo gói ngoại tuyến riêng cho hai người chưa xem đề xuất. Mỗi người mở `index.html` trong gói đã giải nén và xuất `submissions.json`. Nhập cả hai phiếu, xem đồng thuận rồi giao người thứ ba phân xử.
 
-1. Chọn lượt phân tích, doanh nghiệp và người duyệt. Tại **Tổng quan**, mở số trang của chỉ báo để đọc ảnh trích và đoạn OCR trong ngữ cảnh.
-2. Chọn dẫn chứng, nhập lý do rồi xác nhận hoặc sửa điểm. Khi OCR bỏ sót, chọn vùng trên trang PDF và chép bổ sung. Chọn **Thiếu dữ liệu** nếu chưa đủ cơ sở. Tổng duyệt cần đủ 18 điểm.
-3. Dùng **Lịch sử duyệt** để xem các lần sửa. **JSON 18 Nhãn** và **CSV Báo cáo** xuất doanh nghiệp đang xem. **Excel** xuất cả lượt với sáu trang tính. **Bản xuất và lịch sử** giữ tệp tổng hợp, nhật ký quyết định và mã băm.
+**Thay đổi trong QA1.1.** Luật ST2 phân biệt khoản giải ngân cho dự án số với khoản chi cho mục đích khác trong cùng câu. Lõi chấm điểm cũng xử lý câu OCR dài hơn 1.600 ký tự. Hồ sơ cũ giữ nguyên kết quả. Muốn áp dụng luật mới, hãy phân tích lại thành lượt mới và duyệt lại khi mã quy tắc hoặc điểm máy thay đổi.
+
+## Kiến trúc và dữ liệu
+
+```mermaid
+flowchart LR
+    A[PDF mới] --> B[OCR V8 trên GPU]
+    B --> C[Xác minh nguồn trên CPU]
+    D[Lô OCR đã công bố] --> C
+    C --> E[Truy hồi dẫn chứng]
+    E --> F[18 chỉ báo và 6 trụ cột]
+    F --> G[Chuyên gia đối chiếu và duyệt]
+    G --> H[Excel · JSON · CSV]
+```
+
+Giao diện React gọi FastAPI qua `/api/v1`. API và CLI dùng chung dịch vụ nghiệp vụ. OCR chạy trong các tiến trình riêng. Lõi DTI chạy trên CPU. Backend quản lý SQLite, tệp gốc, biên nhận và lịch sử duyệt.
+
+| Thư mục | Vai trò |
+|---|---|
+| [backend/api](backend/api/) | FastAPI, CLI, tác vụ, quyền truy cập, lưu nháp và xuất báo cáo |
+| [backend/ocr](backend/ocr/) · [backend/bridge](backend/bridge/) | OCR V8, cấu trúc tài liệu, bộ đếm từ khóa và cầu nối CPU |
+| [backend/dti](backend/dti/) | Truy hồi dẫn chứng, quy tắc chấm và trọng số |
+| [frontend](frontend/) | React, TypeScript, Vite và giao diện MP |
+| [contracts](contracts/) · [tests/e2e](tests/e2e/) | Hợp đồng OpenAPI, lược đồ và kịch bản trình duyệt |
+
+Các lệnh `run_ocr.py` và `run_batch.py` nằm trong `backend/ocr/`. Có thể xem [cấu trúc trước khi tích hợp](https://github.com/VuTuanAn1403/OCR/tree/52579a29ac005a88be8dfe118cfdf1e24afa0ea2) trong lịch sử Git.
+
+**Dữ liệu và sao lưu.** Ứng dụng dành cho máy cục bộ tin cậy. Mã người duyệt do người dùng tự khai. Dừng máy chủ và tác vụ trước khi sao lưu. Với ứng dụng đầy đủ, giữ `backend/data/`, `backend/.env`, `backend/ocr/models/` và nguồn ngoài đã đăng ký. Không đưa dữ liệu chuyên gia, PDF, bí mật cấu hình hay trọng số model vào Git.
 
 ## Kiểm thử
 
-Từ thư mục gốc sau khi cài đặt, chạy kiểm thử Backend và Frontend.
+Sau khi cài từ mã nguồn, có thể chạy các lệnh sau ở thư mục gốc.
 
 ```powershell
 Push-Location backend
@@ -135,19 +135,17 @@ npm.cmd run build
 Pop-Location
 ```
 
-Đợt nghiệm thu V3.1 trên Windows đã chấm lại **10 báo cáo, 1.172 trang**. Cả 180 điểm đề xuất đều khớp lượt đối chiếu. Kết quả này đo khả năng lặp lại. Độ chính xác của điểm DTI cần được đánh giá trên nhãn độc lập.
+| Mốc | Bằng chứng và giới hạn |
+|---|---|
+| V3.1 | [Đợt tích hợp OCR](docs/TICH_HOP_OCR_V8.md) chấm lại 10 báo cáo với 1.172 trang. 180 điểm khớp lượt đối chiếu, thể hiện khả năng lặp lại. Đánh giá độ chính xác cần nhãn độc lập. |
+| QA1 | [Nghiệm thu kỹ thuật](docs/architecture/ACCEPTANCE.md) ghi nhận 4 tab trên Chrome và hai vòng đo trang 10 hồ sơ trong kho mẫu 1.000 hồ sơ, lần lượt 8,706 và 10,735 ms sau khi mở kho. |
+| QA1.1 | [Reviewer độc lập](docs/architecture/QA1_INDEPENDENT_V31.md) đã duyệt các sửa đổi trong phạm vi hồi quy CPU. 78 ca DTI và API đạt. Luồng ST2 đã được kiểm tra trên Chrome với nguồn mô phỏng. |
 
-- [Biên bản tích hợp OCR V8](docs/TICH_HOP_OCR_V8.md) và [kiểm tra 4 tab MP](docs/KIEM_TRA_4_TAB_MP.md) ghi kết quả và giới hạn. Liên kết tới `.tmp/`, `scratch/`, `backend/ocr/docs/performance/` và `backend/data/` trong biên bản chỉ dùng trên máy đã tạo dữ liệu.
-- Trên máy có bộ dữ liệu thí điểm, chọn lượt `r2b02_v31_final` và **GEG 2020 → IN2 → trang 24** để đối chiếu dẫn chứng ERP. Ba lượt phát triển dùng cùng 10 báo cáo.
+M.3 đã diễn tập trên bản sao. **M.4 chưa chuyển dịch vụ.** Xem [trạng thái chuyển kho](docs/architecture/M4_CUTOVER.md). Các đường dẫn `.tmp/`, `scratch/` và `backend/data/` trong biên bản chỉ có trên máy tạo bằng chứng.
 
 ## Tài liệu kỹ thuật
 
-| Phạm vi | Tài liệu |
-|---|---|
-| API, CLI, dữ liệu và biến môi trường | [Backend](backend/README.md) và [API](backend/api/README.md) |
-| Nhận dạng, kiểm chứng và môi trường GPU | [OCR](backend/ocr/README.md) |
-| Tìm dẫn chứng, chấm điểm và tính trọng số | [DTI](backend/dti/README.md) |
-| Giao diện, hợp đồng và kiểm thử trình duyệt | [Frontend](frontend/README.md) và [OpenAPI](contracts/openapi/v1.json) |
-| Đội ngũ Codex, cách giao việc và kiểm tra cấu hình | [Hướng dẫn và mẫu gọi sáu agent](docs/CODEX_TEAM.md) |
-
-**Sao lưu** sau khi dừng ứng dụng và mọi tác vụ. Giữ trọn thư mục dự án, đặc biệt là `backend/data/`, `backend/.env` và `backend/ocr/models/`. Nếu tự đăng ký thêm nguồn ngoài qua CLI, cần sao lưu thêm nguồn đó. Tránh chia sẻ kho dữ liệu, phiếu có tên người chấm hay báo cáo gốc ngoài phạm vi được phép. Không đưa các thư mục đó vào Git.
+- [Thiết kế V3.1](docs/THIET_KE_HE_THONG_V3_1.md) · [Kiến trúc hệ thống](docs/architecture/01_SYSTEM_ARCHITECTURE.md) · [Kế hoạch phát triển](docs/architecture/00_MASTER_PLAN.md)
+- [Backend và CLI](backend/README.md) · [API](backend/api/README.md) · [Frontend](frontend/README.md) · [OpenAPI mặc định](contracts/openapi/v1.json) · [OpenAPI CPU](contracts/openapi/cpu.json)
+- [OCR V8](backend/ocr/README.md) · [DTI Engine](backend/dti/README.md) · [Danh mục chỉ báo](backend/dti/config/indicators_18.yaml)
+- [Kiểm tra bốn tab](docs/KIEM_TRA_4_TAB_MP.md) · [Kiểm thử V3.1](docs/KIEM_THU_V3_1.md) · [Hướng dẫn đội Codex](docs/CODEX_TEAM.md)

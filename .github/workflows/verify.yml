@@ -14,16 +14,86 @@ jobs:
       - name: Verify API and CPU scoring
         working-directory: backend
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           uv sync --locked --all-packages
           uv run --locked ruff check api dti bridge scripts tests
           uv run --locked ruff format --check api dti bridge scripts tests
-          uv run --locked python -X utf8 -m pytest -q
+          uv run --locked python -X utf8 -m pytest -q -rxs --junitxml="$env:RUNNER_TEMP/backend.xml"
           uv run --locked python -X utf8 -m report_app.cli openapi
+          uv run --locked python -X utf8 -m report_app.cli openapi --phase2
+          uv run --locked python -X utf8 -m report_app.cli openapi --cpu
+      - name: Require publication and writer controls and record local SQLite measurements
+        working-directory: backend
+        run: |
+          [xml]$results = Get-Content -Raw "$env:RUNNER_TEMP/backend.xml"
+          $cases = $results.testsuites.testsuite.testcase
+          foreach ($name in @(
+            'test_001_history_after_export_and_reopen[control]',
+            'test_001_history_after_export_and_reopen[missing-report-json]',
+            'test_001_publication[control]', 'test_001_publication[missing-report-json]',
+            'test_f1_missing_json_blocks_even_with_a_closed_marker',
+            'test_openapi_cli_uses_only_disposable_storage', 'test_documents_match_live_api',
+            'test_live_jobs_survive_contenders_then_recover_once_after_owner_death',
+            'test_two_http_reviews_of_same_version_commit_exactly_once',
+            'test_kill_inside_schema_setup_rolls_back_and_reopens_twice',
+            'test_blind_assignment_can_commit_while_detail_checks_publication',
+            'test_dashboard_batches_documents_and_keeps_last_review',
+            'test_backup_round_trip_and_isolated_rollback',
+            'test_legacy_marker_rehearsal_never_migrates_source_or_restore',
+            'test_fault_before_publish_leaves_no_visible_target_and_retry_works',
+            'test_old_cli_cannot_start_recovery_or_open_store',
+            'test_legacy_access_has_no_side_effects[None]',
+            'test_current_access_checks_every_sha_including_repeated_pdf',
+            'test_blind_receipt_never_reveals_peer_or_machine'
+          )) {
+            $match = @($cases | Where-Object name -EQ $name)
+            if ($match.Count -ne 1) { throw "Missing or duplicate control: $name" }
+            $skip = $match[0].SelectSingleNode('skipped')
+            if ($null -ne $skip) {
+              throw "Skipped mandatory control: $name"
+            }
+          }
+          uv run --locked python -X utf8 scripts/phase0_baseline.py > "$env:RUNNER_TEMP/phase0.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase0-synthetic-metrics
+          path: ${{ runner.temp }}/phase0.json
+          if-no-files-found: error
       - name: Build web interface and verify generated contracts
         working-directory: frontend
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           npm ci
           npm run contract
-          git diff --exit-code -- ../contracts/openapi/v1.json src/shared/api/schema.ts
+          npm run contract:phase2
+          npm run contract:cpu
+          git diff --exit-code -- ../contracts/openapi/cpu.json src/shared/api/cpu.ts
+          git diff --exit-code -- ../contracts/openapi/phase2.json src/shared/api/phase2.ts
+          git diff --exit-code -- ../contracts/openapi/v1.json ../contracts/schemas/review.schema.json src/shared/api/schema.ts
           npm run test:unit
           npm run build
+      - name: Exercise all MP tabs on synthetic data in Chrome
+        working-directory: frontend
+        run: npm test
+      - name: Exercise isolated phase two on synthetic data in Chrome
+        working-directory: frontend
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm run build:cpu
+          npm run build:phase2
+          $env:GD0_WEB_DIST = (Resolve-Path ../.tmp/gd2-web).Path
+          $env:DTI_PHASE2 = '1'
+          npm test -- phase2.spec.cjs
+      - name: Check CPU distribution in a fresh directory
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $zip = Join-Path $env:RUNNER_TEMP "DTI-CPU-V8.zip"
+          $bundle = Join-Path $env:RUNNER_TEMP "DTI CPU V8"
+          $probe = (Resolve-Path backend/scripts/verify_handover.py).Path
+          backend/.venv/Scripts/python.exe -B -X utf8 backend/scripts/pack_cpu.py --with-reader $zip
+          Expand-Archive -LiteralPath $zip -DestinationPath $bundle
+          Set-Location -LiteralPath $bundle
+          .\setup-reader.cmd
+          $env:PYTHONPATH = (Resolve-Path backend/scripts).Path
+          Copy-Item -LiteralPath $probe -Destination ./verify_handover.py
+          .\backend\.venv\Scripts\python.exe -B -X utf8 ./verify_handover.py

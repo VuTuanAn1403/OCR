@@ -2,6 +2,8 @@
 
 Biên bản ngày 18/12/2026 trên Windows, GPU NVIDIA GeForce RTX 2050. [Mở ứng dụng](http://127.0.0.1:8000) · [Hướng dẫn](../README.md) · [Thiết kế](THIET_KE_HE_THONG_V3_1.md) · [Bốn tab MP](KIEM_TRA_4_TAB_MP.md)
 
+> **Cập nhật 22/12/2026.** Tiếp tục nghiên cứu trong [backend/ocr](../backend/ocr). Đường dẫn `C:/kk_2/OCR_pdf` đã được bỏ. Lịch sử Git và dữ liệu riêng nằm trong `C:/kk_2/OCR_archive/repo`. Các gói lưu nghiên cứu ở `C:/kk_2/OCR_archive/packs`. Xem [bàn giao OCR](../backend/ocr/docs/development/HANDOFF.md) và hướng dẫn cục bộ `C:/kk_2/OCR_archive/PHUC_HOI.md`. Các mục bên dưới ghi lại hiện trạng ngày 18/12.
+
 ## Bản chạy trên máy
 
 Mở [start.cmd](../start.cmd) từ thư mục gốc. API, giao diện MP, trích xuất OCR V8.0.0, đếm từ khóa và DTI đều lấy tài nguyên trong `OCR_DTI_PLATFORM`. `OCR_pdf` được giữ làm dự phòng. Các tác vụ thông thường không cần `update`, `BaiBao` hay `Downloads/gt nhan`. Thông tin cũ trong log, biên nhận, bản xuất và bản sao trước chuyển đổi giữ nguyên để đối chiếu lịch sử.

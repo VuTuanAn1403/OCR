@@ -10,7 +10,7 @@ import shutil
 from typing import Any
 import yaml
 
-ROOT = Path(r"c:\kk_2\OCR_pdf")
+ROOT = Path(__file__).resolve().parents[3]
 EXT_ROOT = ROOT / "research" / "external_gt"
 DEFAULT_OUT_MD = EXT_ROOT / "BAO_CAO_KET_QUA_EXTERNAL_GT_BENCHMARK_V8.md"
 BAIBAO_DIR = Path(r"c:\kk_2\BaiBao")

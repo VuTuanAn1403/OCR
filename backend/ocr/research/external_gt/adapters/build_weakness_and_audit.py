@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 import yaml
 
-ROOT = Path(r"c:\kk_2\OCR_pdf")
+ROOT = Path(__file__).resolve().parents[3]
 EXT_ROOT = ROOT / "research" / "external_gt"
 
 

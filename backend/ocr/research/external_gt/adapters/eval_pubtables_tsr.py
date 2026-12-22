@@ -11,7 +11,7 @@ import time
 
 import numpy as np
 
-ROOT = Path(r"c:\kk_2\OCR_pdf")
+ROOT = Path(__file__).resolve().parents[3]
 MANIFEST_PATH = ROOT / "research" / "external_gt" / "manifests" / "ext03_pubtables1m_tsr_test200.json"
 GT_PATH = ROOT / "scratch" / "external_gt_data" / "datasets" / "pubtables_1m" / "pubtables1m_tsr_test200_gt.json"
 DOCLING_MODELS_SNAPSHOT = ROOT / "models" / "docling" / "huggingface" / "hub" / "models--docling-project--docling-models" / "snapshots" / "fc0f2d45e2218ea24bce5045f58a389aed16dc23"

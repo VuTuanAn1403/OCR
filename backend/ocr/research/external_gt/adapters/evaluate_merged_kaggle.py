@@ -8,7 +8,7 @@ import shutil
 import sys
 from typing import Any
 
-ROOT = Path(r"c:\kk_2\OCR_pdf")
+ROOT = Path(__file__).resolve().parents[3]
 EXT_ROOT = ROOT / "research" / "external_gt"
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))

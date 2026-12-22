@@ -7,7 +7,7 @@ import random
 import numpy as np
 from scipy.stats import wilcoxon
 
-ROOT = Path(r"c:\kk_2\OCR_pdf")
+ROOT = Path(__file__).resolve().parents[3]
 WEAKNESS_LOG = ROOT / "research" / "external_gt" / "evidence" / "weakness_log.jsonl"
 
 

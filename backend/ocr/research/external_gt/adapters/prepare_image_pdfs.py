@@ -10,7 +10,7 @@ import re
 from PIL import Image
 import pymupdf
 
-ROOT = Path(r"c:\kk_2\OCR_pdf")
+ROOT = Path(__file__).resolve().parents[3]
 DPI = 180
 
 

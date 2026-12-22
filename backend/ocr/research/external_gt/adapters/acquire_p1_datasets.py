@@ -16,7 +16,7 @@ import pyarrow.parquet as pq
 from PIL import Image
 
 SEED = 20261201
-ROOT = Path(r"c:\kk_2\OCR_pdf")
+ROOT = Path(__file__).resolve().parents[3]
 DATA_ROOT = ROOT / "scratch" / "external_gt_data" / "datasets"
 MANIFEST_ROOT = ROOT / "research" / "external_gt" / "manifests"
 

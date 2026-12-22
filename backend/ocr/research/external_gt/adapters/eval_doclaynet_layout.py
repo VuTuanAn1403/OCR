@@ -14,7 +14,7 @@ import time
 
 import numpy as np
 
-ROOT = Path(r"c:\kk_2\OCR_pdf")
+ROOT = Path(__file__).resolve().parents[3]
 MANIFEST_PATH = ROOT / "research" / "external_gt" / "manifests" / "ext04_doclaynet_v12_test200.json"
 GT_COCO_PATH = ROOT / "scratch" / "external_gt_data" / "datasets" / "doclaynet_v12" / "doclaynet_v12_test200_coco.json"
 

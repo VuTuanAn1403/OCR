@@ -13,7 +13,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 import yaml
 
-ROOT = Path(r"c:\kk_2\OCR_pdf")
+ROOT = Path(__file__).resolve().parents[3]
 EXT_ROOT = ROOT / "research" / "external_gt"
 DEFAULT_OUT_XLSX = EXT_ROOT / "results" / "KET_QUA_EXTERNAL_GT_BENCHMARK_V8.xlsx"
 

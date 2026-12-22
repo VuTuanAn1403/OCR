@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 
-ROOT = Path(r"c:\kk_2\OCR_pdf")
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def sha256_file(path: Path) -> str:
